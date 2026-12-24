@@ -1,5 +1,5 @@
 // Essai de l'APK sur un téléphone virtuel : ouvre l'app, ajoute une personne et un document, puis teste le verrou.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
 const APP = 'fr.fabiend31.duodocs';
@@ -56,7 +56,12 @@ async function run() {
   adb('push', 'assets/icon.png', '/sdcard/Pictures/papier.png');
   sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/papier.png');
   sh('logcat -c');
+  // Filmé : l'écran de démarrage passe trop vite pour une capture, et le verrou s'enregistre en noir.
+  const film = spawn('adb', ['shell', 'screenrecord --time-limit 12 /sdcard/demarrage.mp4']);
+  await wait(2000);
   start();
+  await new Promise((r) => film.on('close', r));
+  adb('pull', '/sdcard/demarrage.mp4', 'ecrans/demarrage.mp4');
   await find('Réglages', 60);
   shot('accueil');
 
@@ -118,7 +123,6 @@ async function run() {
   sh('locksettings set-pin 1234');
   sh(`am force-stop ${APP}`);
   start();
-  for (let i = 0; i < 4; i++) shot('demarrage');
   await wait(6000);
   shot('verrou');
   if (nodes().some((e) => e.text === 'À renouveler')) throw new Error("L'app s'est ouverte sans demander le code");
