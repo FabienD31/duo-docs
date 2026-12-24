@@ -39,6 +39,15 @@ async function tap(what) {
   sh(`input tap ${x} ${y}`);
   await wait(900);
 }
+/** Écrit dans le premier champ de l'écran. */
+async function type(text) {
+  const field = nodes().find((e) => e.type.endsWith('EditText'));
+  if (!field) throw new Error('Aucun champ à remplir');
+  sh(`input tap ${field.x} ${field.y}`);
+  await wait(900);
+  sh(`input text ${text}`);
+  await wait(500);
+}
 const back = async () => { sh('input keyevent KEYCODE_BACK'); await wait(900); };
 const start = () => sh(`monkey -p ${APP} -c android.intent.category.LAUNCHER 1`);
 
@@ -53,8 +62,7 @@ async function run() {
 
   await tap('Réglages');
   await tap('Ajouter une personne');
-  await tap('Prénom');
-  sh('input text Lea');
+  await type('Lea');
   await tap('Conduit');
   shot('personne');
   await tap('Ajouter');

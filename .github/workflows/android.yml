@@ -20,13 +20,26 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      # Compiler prend un quart d'heure : l'APK est repris tel quel si rien de ce qui le compose n'a changé.
+      - uses: actions/cache@v4
+        id: apk
+        with:
+          path: |
+            DuoDocs-test.apk
+            apksigner.jar
+          key: apk-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', '.github/workflows/android.yml') }}
       - uses: actions/setup-node@v4
+        if: steps.apk.outputs.cache-hit != 'true'
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
+        if: steps.apk.outputs.cache-hit != 'true'
         with: { distribution: temurin, java-version: 17 }
       - run: npm ci
+        if: steps.apk.outputs.cache-hit != 'true'
       - run: npx expo prebuild --platform android --no-install
+        if: steps.apk.outputs.cache-hit != 'true'
       - name: Compiler
+        if: steps.apk.outputs.cache-hit != 'true'
         working-directory: android
         run: |
           set -o pipefail
@@ -72,3 +85,22 @@ jobs:
           name: ecrans-android
           path: ecrans/
           retention-days: 14
+
+  # Version en brouillon : visible seulement par les personnes qui gèrent le dépôt.
+  deposer:
+    needs: [compiler, essayer]
+    if: always() && needs.compiler.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: |
+          tar czf ecrans.tgz ecrans-android || tar czf ecrans.tgz -T /dev/null
+          gh release delete essai-android --yes || true
+          gh release create essai-android --draft --title "Essai Android" --notes "APK de test, à signer avant de le distribuer." \
+            DuoDocs-android/DuoDocs-test.apk DuoDocs-android/apksigner.jar ecrans.tgz
