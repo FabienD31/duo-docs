@@ -27,7 +27,7 @@ jobs:
           path: |
             DuoDocs-test.apk
             apksigner.jar
-          key: apk-${{ hashFiles('src/**', 'assets/**', 'app.json', 'package-lock.json', '.github/workflows/android.yml') }}
+          key: apk-${{ hashFiles('src/**', 'assets/**', 'plugins/**', 'app.json', 'package-lock.json', '.github/workflows/android.yml') }}
       - uses: actions/setup-node@v4
         if: steps.apk.outputs.cache-hit != 'true'
         with: { node-version: 22, cache: npm }

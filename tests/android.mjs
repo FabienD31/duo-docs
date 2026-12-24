@@ -118,6 +118,7 @@ async function run() {
   sh('locksettings set-pin 1234');
   sh(`am force-stop ${APP}`);
   start();
+  for (let i = 0; i < 4; i++) shot('demarrage');
   await wait(6000);
   shot('verrou');
   if (nodes().some((e) => e.text === 'À renouveler')) throw new Error("L'app s'est ouverte sans demander le code");

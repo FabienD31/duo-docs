@@ -2,7 +2,7 @@
   "expo": {
     "name": "Duo Docs",
     "slug": "duo-docs",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
@@ -18,6 +18,23 @@
     },
     "plugins": [
       "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#4a2438",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 335,
+          "android": {
+            "backgroundColor": "#4a2438",
+            "image": "./assets/splash-icon.png",
+            "imageWidth": 288
+          }
+        }
+      ],
+      [
+        "./plugins/couleur-android",
+        "#ffa3bd"
+      ],
       "expo-sqlite",
       "expo-sharing",
       "expo-image",
@@ -55,6 +72,7 @@
     "backgroundColor": "#17151f",
     "android": {
       "package": "fr.fabiend31.duodocs",
+      "versionCode": 2,
       "allowBackup": false,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon-android.png",

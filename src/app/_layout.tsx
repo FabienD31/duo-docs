@@ -5,12 +5,16 @@ import { Overpass_800ExtraBold } from '@expo-google-fonts/overpass/800ExtraBold'
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { Gate } from '@/components/Gate';
 import { StoreProvider } from '@/lib/store';
 import { C } from '@/lib/theme';
+
+// L'écran de démarrage reste affiché jusqu'au premier écran, sans passage par un écran vide.
+SplashScreen.preventAutoHideAsync();
 
 function useOpenFromReminder() {
   const response = Notifications.useLastNotificationResponse();
@@ -28,7 +32,11 @@ function Navigation() {
 
 export default function Layout() {
   const [loaded, error] = useFonts({ Overpass_400Regular, Overpass_600SemiBold, Overpass_700Bold, Overpass_800ExtraBold });
-  if (!loaded && !error) return null;
+  const ready = loaded || !!error;
+  useEffect(() => {
+    if (ready) SplashScreen.hide();
+  }, [ready]);
+  if (!ready) return null;
   return (
     <StoreProvider>
       <StatusBar style="light" />
