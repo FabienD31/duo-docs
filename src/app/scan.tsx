@@ -8,7 +8,7 @@ import { FamilyTree } from '@/components/FamilyTree';
 import { Icon } from '@/components/Icon';
 import { Pages } from '@/components/Pages';
 import { Button, Choices, GUTTER, Header, IconButton, inputStyle, raised, Screen, T, Tile } from '@/components/ui';
-import { DOC_TYPES, familyName, fromIso, SEP, toIso, type DocType, type Owner } from '@/lib/logic';
+import { DOC_TYPES, familyName, fromIso, SEP, toIso, typeForFamily, type DocType, type Owner } from '@/lib/logic';
 import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C, TYPE_ICONS } from '@/lib/theme';
@@ -16,9 +16,9 @@ import { C, TYPE_ICONS } from '@/lib/theme';
 const TYPES = Object.keys(DOC_TYPES) as DocType[];
 const TYPE_ROWS = [TYPES.slice(0, 4), TYPES.slice(4)];
 
-/** Scan puis classement. `replace` : nouvelle version d'un document. `edit` : informations seules, sans scan. */
+/** Scan puis classement. `replace` : nouvelle version d'un document. `edit` : informations seules, sans scan. `family` : ajout depuis une famille. */
 export default function Scan() {
-  const { replace, edit } = useLocalSearchParams<{ replace?: string; edit?: string }>();
+  const { replace, edit, family: into } = useLocalSearchParams<{ replace?: string; edit?: string; family?: string }>();
   const { docs, owners, create, update } = useStore();
   const [source] = useState(() => docs.find((d) => d.id === (edit ?? replace)));
   const editing = !!edit;
@@ -32,9 +32,10 @@ export default function Scan() {
   const [twoSided, setTwoSided] = useState(source?.pages === 2);
   /** Recto déjà pris, en attente du verso. */
   const [front, setFront] = useState<string[] | null>(null);
-  const [type, setType] = useState<DocType>(source?.type ?? 'permis');
-  const [name, setName] = useState(source?.name ?? DOC_TYPES.permis.label);
-  const [family, setFamily] = useState(source?.family ?? DOC_TYPES.permis.family);
+  const firstType = source?.type ?? (into ? typeForFamily(into) : 'permis');
+  const [type, setType] = useState<DocType>(firstType);
+  const [name, setName] = useState(source?.name ?? (firstType === 'autre' ? '' : DOC_TYPES[firstType].label));
+  const [family, setFamily] = useState(source?.family ?? into ?? DOC_TYPES[firstType].family);
   const [owner, setOwner] = useState<Owner>(source?.owner ?? 'p1');
   const [expiresOn, setExpiresOn] = useState<string | null>(editing ? (source?.expiresOn ?? null) : null);
   const [keepOld, setKeepOld] = useState(false);
@@ -69,7 +70,7 @@ export default function Scan() {
     // Le nom et la famille proposés suivent le type, sauf s'ils ont été changés à la main.
     if (name === DOC_TYPES[type].label) setName(t === 'autre' ? '' : DOC_TYPES[t].label);
     else if (!name) setName(DOC_TYPES[t].label);
-    if (family === DOC_TYPES[type].family) setFamily(DOC_TYPES[t].family);
+    if (!into && family === DOC_TYPES[type].family) setFamily(DOC_TYPES[t].family);
     setType(t);
   };
 

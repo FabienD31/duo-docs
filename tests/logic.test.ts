@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   allFamilies, ancestors, childFolders, controlDocs, daysLeft, familyKind, fromIso, longStatus, matchFamily, normalizeFamily, planReminders, search,
-  shortStatus, toIso, treeRows, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
+  shortStatus, toIso, treeRows, typeForFamily, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
 } from '../src/lib/logic.ts';
 
 const now = new Date(2026, 11, 24, 22, 30);
@@ -60,6 +60,13 @@ test('icône des familles', () => {
   assert.equal(familyKind('Maison > Garage'), 'home');
   assert.equal(familyKind('Santé'), 'heart');
   assert.equal(familyKind('Animaux'), 'folder');
+});
+
+test('type proposé selon la famille', () => {
+  assert.equal(typeForFamily('Voiture > Tesla'), 'carte_grise');
+  assert.equal(typeForFamily('Identité'), 'identite');
+  assert.equal(typeForFamily('Santé'), 'mutuelle');
+  assert.equal(typeForFamily('Animaux'), 'autre');
 });
 
 test('recherche sans accents et filtres', () => {

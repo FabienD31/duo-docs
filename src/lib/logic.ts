@@ -43,6 +43,10 @@ export const DOC_TYPES: Record<DocType, { label: string; short: string; family: 
   autre: { label: 'Autre', short: 'Autre', family: 'Maison' },
 };
 
+/** Type proposé pour un document ajouté depuis une famille. */
+export const typeForFamily = (path: string): DocType =>
+  (Object.keys(DOC_TYPES) as DocType[]).find((t) => t !== 'permis' && DOC_TYPES[t].family === path.split(' > ')[0]) ?? 'autre';
+
 const VEHICLE_TYPES: DocType[] = ['carte_grise', 'assurance', 'controle_technique'];
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 

@@ -79,7 +79,7 @@ export function FamilyTree({ value, onChange }: { value: string; onChange: (path
               </Pressable>
               {on && (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Nouvelle sous-famille dans ${r.name}`} hitSlop={4} onPress={() => setParent(r.path)} style={{ width: 44, height: 36, marginRight: 4, borderRadius: 11, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
-                  <Icon name="plus" size={22} weight={2.8} color={C.onAccent} />
+                  <Icon name="folderPlus" size={24} weight={2.2} color={C.onAccent} />
                 </Pressable>
               )}
             </View>
@@ -87,7 +87,7 @@ export function FamilyTree({ value, onChange }: { value: string; onChange: (path
         })}
       </View>
       {parent === null ? (
-        <Button label="Famille principale" icon="plus" tone="soft" onPress={() => setParent('')} style={{ minHeight: 46 }} />
+        <Button label="Famille principale" icon="folderPlus" tone="soft" onPress={() => setParent('')} style={{ minHeight: 46 }} />
       ) : (
         <FamilyInput key={parent} label={parent ? `Dans ${parent.replaceAll(SEP, ' › ')}` : 'Famille principale'} onCreate={create} onCancel={() => setParent(null)} />
       )}

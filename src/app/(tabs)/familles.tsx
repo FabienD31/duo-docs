@@ -36,7 +36,8 @@ export default function Families() {
         right={
           <>
             {path !== '' && empty && <IconButton icon="trash" label="Supprimer cette famille" tone="danger" onPress={remove} />}
-            <IconButton icon="plus" label={path ? 'Nouvelle sous-famille' : 'Nouvelle famille'} tone="main" onPress={() => setAdding(path)} />
+            <IconButton icon="folderPlus" label={path ? 'Nouvelle sous-famille' : 'Nouvelle famille'} onPress={() => setAdding(path)} />
+            <IconButton icon="filePlus" label="Ajouter un document ici" tone="main" onPress={() => router.push({ pathname: '/scan', params: path ? { family: path } : {} })} />
           </>
         }
       />
