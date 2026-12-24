@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "Duo Docs",
+    "slug": "duo-docs",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "fr.fabiend31.duodocs",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "fr"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-sharing",
+      "expo-image",
+      "expo-font",
+      "@react-native-community/datetimepicker",
+      "expo-notifications",
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Duo Docs utilise Face ID pour protéger vos papiers."
+        }
+      ],
+      [
+        "react-native-document-scanner-plugin",
+        {
+          "cameraPermission": "Duo Docs utilise l'appareil photo pour scanner vos documents."
+        }
+      ]
+    ],
+    "scheme": "duodocs",
+    "platforms": [
+      "ios"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}
