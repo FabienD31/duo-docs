@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  allFamilies, ancestors, childFolders, controlDocs, daysLeft, familyKind, fromIso, longStatus, matchFamily, normalizeFamily, planReminders, search,
+  allFamilies, ancestors, childFolders, controlDocs, daysLeft, familyKind, fromIso, isNameTaken, longStatus, matchFamily, normalizeFamily, planReminders, search,
   shortStatus, toIso, treeRows, typeForFamily, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
 } from '../src/lib/logic.ts';
 
@@ -91,6 +91,14 @@ test('contrôle routier : bon conducteur, bon véhicule, version la plus récent
   assert.deepEqual(controlDocs(docs, Y, 'p1'), [docs[1], docs[5], recent]);
   assert.deepEqual(vehicles(docs), [C, Y]);
   assert.deepEqual(controlDocs([], null, 'p1'), []);
+});
+
+test('prénoms : un seul par personne, sans compter les accents', () => {
+  const people = [{ id: 'p1', name: 'Alex', drives: true }, { id: 'x', name: 'Léa', drives: false }];
+  assert.ok(isNameTaken(people, ' lea '));
+  assert.ok(isNameTaken(people, 'Commun'));
+  assert.ok(!isNameTaken(people, 'Lea', 'x'));
+  assert.ok(!isNameTaken(people, 'Tom'));
 });
 
 test('rappels : à 9 h, futurs seulement, plafonnés', () => {

@@ -5,7 +5,7 @@ import { Icon, type IconName } from '@/components/Icon';
 import { Pages } from '@/components/Pages';
 import { BackButton, Button, Choices, GUTTER, Header, IconButton, Screen, StatusBadge, T, Tile } from '@/components/ui';
 import { pageUris, previewPdf, sharePdf } from '@/lib/files';
-import { longStatus, REMINDER_CHOICES, SEP } from '@/lib/logic';
+import { longStatus, REMINDER_CHOICES, SEP, SHARED } from '@/lib/logic';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
@@ -13,7 +13,7 @@ const failed = () => Alert.alert('Fichier illisible', "Le PDF n'a pas pu être o
 
 export default function DocumentScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { docs, owners, update, remove } = useStore();
+  const { docs, ownerName, update, remove } = useStore();
   const window = useWindowDimensions();
   const doc = docs.find((d) => d.id === id);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -40,7 +40,7 @@ export default function DocumentScreen() {
   ];
   const facts: [IconName, string][] = [
     ['calendar', longStatus(doc, new Date())],
-    [doc.owner === 'commun' ? 'users' : 'user', doc.owner === 'commun' ? `${owners.p1} et ${owners.p2}` : owners[doc.owner]],
+    doc.owner === SHARED ? ['users', 'Tout le monde'] : ['user', ownerName(doc.owner)],
     ['phone', `iPhone seul, PDF de ${doc.pages} page${doc.pages > 1 ? 's' : ''}`],
   ];
 

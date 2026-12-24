@@ -1,26 +1,39 @@
 import { router } from 'expo-router';
-import { Linking, Switch, TextInput, View } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 
-import { Badge, Button, Header, inputStyle, Screen, T } from '@/components/ui';
+import { Icon } from '@/components/Icon';
+import { Badge, Button, Header, IconButton, Screen, T, Tile } from '@/components/ui';
 import { authenticate, useLockName } from '@/lib/auth';
 import { inExpoGo } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 export default function Settings() {
-  const { settings, setSetting, owners } = useStore();
+  const { settings, setSetting, people } = useStore();
   const lock = useLockName();
   const toggleLock = async (on: boolean) => {
     if (on || (await authenticate('Désactiver le verrouillage'))) setSetting('faceId', on ? '1' : '0');
   };
+  // Quatre par ligne, complétées par des cases vides pour garder la même largeur.
+  const rows = Array.from({ length: Math.ceil(people.length / 4) }, (_, i) => [0, 1, 2, 3].map((j) => people[i * 4 + j]));
   return (
     <Screen>
       <Header title="Réglages" onBack={() => router.back()} />
-      <T kind="heading">Vos deux prénoms</T>
-      {(['p1', 'p2'] as const).map((k, i) => (
-        <View key={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-          <Badge icon="user" />
-          <TextInput value={settings[k] ?? ''} onChangeText={(v) => setSetting(k, v)} placeholder={owners[k]} placeholderTextColor={C.muted} keyboardAppearance="dark" accessibilityLabel={i === 0 ? 'Première personne' : 'Seconde personne'} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <T kind="heading">Personnes</T>
+        <IconButton icon="userPlus" label="Ajouter une personne" tone="main" onPress={() => router.push('/personne')} />
+      </View>
+      {rows.map((row, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 9 }}>
+          {row.map((p, j) =>
+            p ? (
+              <Tile key={p.id} icon="user" label={p.name} tint={C.brand} height={72} onPress={() => router.push({ pathname: '/personne', params: { id: p.id } })}>
+                {p.drives && <View style={{ position: 'absolute', top: 6, right: 6 }}><Icon name="steering" size={18} color={C.accent} /></View>}
+              </Tile>
+            ) : (
+              <View key={j} style={{ flex: 1 }} />
+            ),
+          )}
         </View>
       ))}
       <T kind="heading" style={{ marginTop: 8 }}>Protection</T>

@@ -1,6 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 
-import type { Doc } from './logic';
+import { SHARED, type Doc, type Person } from './logic';
 
 const db = SQLite.openDatabaseSync('duodocs.db');
 db.execSync(`
@@ -11,12 +11,22 @@ db.execSync(`
   );
   CREATE TABLE IF NOT EXISTS families (path TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS people (position INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, name TEXT NOT NULL, drives INTEGER NOT NULL);
 `);
-if (db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!.user_version === 0) {
+
+const { user_version: version } = db.getFirstSync<{ user_version: number }>('PRAGMA user_version')!;
+if (version < 1) {
   for (const path of ['Identité', 'Maison', 'Santé', 'Voiture']) {
     db.runSync('INSERT OR IGNORE INTO families (path) VALUES (?)', path);
   }
-  db.execSync('PRAGMA user_version = 1');
+}
+if (version < 2) {
+  // Les deux personnes de la première version étaient dans les réglages. Elles gardent leur identifiant, donc leurs documents.
+  for (const [id, fallback] of [['p1', 'Moi'], ['p2', 'Ma conjointe']]) {
+    const saved = db.getFirstSync<{ value: string }>('SELECT value FROM settings WHERE key = ?', id)?.value.trim();
+    db.runSync('INSERT OR IGNORE INTO people (id, name, drives) VALUES (?, ?, 1)', id, saved || fallback);
+  }
+  db.execSync('PRAGMA user_version = 2');
 }
 
 type Row = Omit<Doc, 'reminders'> & { reminders: string };
@@ -39,6 +49,26 @@ export const removeDoc = (id: string) => void db.runSync('DELETE FROM documents 
 export const loadFamilies = () => db.getAllSync<{ path: string }>('SELECT path FROM families').map((r) => r.path);
 export const addFamily = (path: string) => void db.runSync('INSERT OR IGNORE INTO families (path) VALUES (?)', path);
 export const removeFamily = (path: string) => void db.runSync('DELETE FROM families WHERE path = ?', path);
+
+export const loadPeople = (): Person[] =>
+  db
+    .getAllSync<{ id: string; name: string; drives: number }>('SELECT id, name, drives FROM people ORDER BY position')
+    .map((p) => ({ ...p, drives: !!p.drives }));
+
+export function putPerson({ id, name, drives }: Person) {
+  db.runSync(
+    'INSERT INTO people (id, name, drives) VALUES (?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, drives = excluded.drives',
+    id, name, drives ? 1 : 0,
+  );
+}
+
+/** Ses documents sont gardés et passent en commun. */
+export function removePerson(id: string) {
+  db.withTransactionSync(() => {
+    db.runSync('UPDATE documents SET owner = ? WHERE owner = ?', SHARED, id);
+    db.runSync('DELETE FROM people WHERE id = ?', id);
+  });
+}
 
 export const loadSettings = () =>
   Object.fromEntries(

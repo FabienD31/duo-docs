@@ -8,7 +8,7 @@ import { FamilyTree } from '@/components/FamilyTree';
 import { Icon } from '@/components/Icon';
 import { Pages } from '@/components/Pages';
 import { Button, Choices, GUTTER, Header, IconButton, inputStyle, raised, Screen, T, Tile } from '@/components/ui';
-import { DOC_TYPES, familyName, fromIso, SEP, toIso, typeForFamily, type DocType, type Owner } from '@/lib/logic';
+import { DOC_TYPES, familyName, fromIso, SEP, SHARED, toIso, typeForFamily, type DocType, type Owner } from '@/lib/logic';
 import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C, TYPE_ICONS } from '@/lib/theme';
@@ -19,7 +19,7 @@ const TYPE_ROWS = [TYPES.slice(0, 4), TYPES.slice(4)];
 /** Scan puis classement. `replace` : nouvelle version d'un document. `edit` : informations seules, sans scan. `family` : ajout depuis une famille. */
 export default function Scan() {
   const { replace, edit, family: into } = useLocalSearchParams<{ replace?: string; edit?: string; family?: string }>();
-  const { docs, owners, create, update } = useStore();
+  const { docs, people, ownerName, ownerOptions, create, update } = useStore();
   const [source] = useState(() => docs.find((d) => d.id === (edit ?? replace)));
   const editing = !!edit;
   const window = useWindowDimensions();
@@ -36,7 +36,7 @@ export default function Scan() {
   const [type, setType] = useState<DocType>(firstType);
   const [name, setName] = useState(source?.name ?? (firstType === 'autre' ? '' : DOC_TYPES[firstType].label));
   const [family, setFamily] = useState(source?.family ?? into ?? DOC_TYPES[firstType].family);
-  const [owner, setOwner] = useState<Owner>(source?.owner ?? 'p1');
+  const [owner, setOwner] = useState<Owner>(source?.owner ?? people[0]?.id ?? SHARED);
   const [expiresOn, setExpiresOn] = useState<string | null>(editing ? (source?.expiresOn ?? null) : null);
   const [keepOld, setKeepOld] = useState(false);
   const [target, setTarget] = useState(family);
@@ -213,10 +213,11 @@ export default function Scan() {
         </Pressable>
       </View>
       <View style={{ gap: 4 }}>
-        <T kind="label" color={C.muted} numberOfLines={1}>À qui : {owner === 'commun' ? 'nous deux' : owners[owner]}</T>
+        <T kind="label" color={C.muted} numberOfLines={1}>À qui : {owner === SHARED ? 'tout le monde' : ownerName(owner)}</T>
         <Choices<Owner>
           label="Appartient à"
-          options={[{ value: 'p1', label: owners.p1 }, { value: 'p2', label: owners.p2 }, { value: 'commun', label: owners.commun, icon: 'users' }]}
+          fit
+          options={ownerOptions}
           isOn={(o) => o === owner}
           onPick={setOwner}
         />

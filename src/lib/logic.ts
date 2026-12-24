@@ -10,7 +10,12 @@ export type DocType =
   | 'mutuelle'
   | 'autre';
 
-export type Owner = 'p1' | 'p2' | 'commun';
+/** Identifiant d'une personne, ou « commun » pour un document de toute la famille. */
+export type Owner = string;
+export const SHARED: Owner = 'commun';
+
+/** `drives` : proposée comme conducteur dans le contrôle routier. */
+export type Person = { id: string; name: string; drives: boolean };
 
 export type Doc = {
   id: string;
@@ -155,6 +160,12 @@ export function matchFamily(existing: string[], path: string): string {
   }, '');
 }
 
+export const cleanName = (name: string) => name.trim().replace(/\s+/g, ' ');
+
+/** Prénom déjà porté par une autre personne, ou réservé aux filtres de l'app. */
+export const isNameTaken = (people: Person[], name: string, id?: string) =>
+  ['commun', 'tous', ...people.filter((p) => p.id !== id).map((p) => fold(p.name))].includes(fold(cleanName(name)));
+
 export type FamilyKind = 'car' | 'idCard' | 'home' | 'heart' | 'folder';
 
 const FAMILY_WORDS: [FamilyKind, RegExp][] = [
@@ -219,7 +230,7 @@ function best(docs: Doc[]): Doc | undefined {
 }
 
 /** Papiers à présenter : permis du conducteur, puis papiers du véhicule. */
-export function controlDocs(docs: Doc[], vehicle: string | null, driver: Owner): Doc[] {
+export function controlDocs(docs: Doc[], vehicle: string | null, driver: Owner | null): Doc[] {
   const license = best(docs.filter((d) => d.type === 'permis' && d.owner === driver));
   const papers = VEHICLE_TYPES.map((t) => best(docs.filter((d) => d.type === t && d.family === vehicle)));
   return [license, ...papers].filter((d): d is Doc => !!d);

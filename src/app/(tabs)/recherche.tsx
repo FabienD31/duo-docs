@@ -9,7 +9,7 @@ import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 export default function Search() {
-  const { docs, families, owners, ownerName } = useStore();
+  const { docs, families, ownerName, ownerOptions } = useStore();
   const [f, setF] = useState<Filters>({ text: '', owner: null, validity: null, root: null });
   const set = (o: Partial<Filters>) => setF((x) => ({ ...x, ...o }));
   const now = new Date();
@@ -32,7 +32,8 @@ export default function Search() {
       </View>
       <Choices<Filters['owner']>
         label="Personne"
-        options={[{ value: null, label: 'Tous' }, { value: 'p1', label: owners.p1 }, { value: 'p2', label: owners.p2 }, { value: 'commun', label: owners.commun, icon: 'users' }]}
+        fit
+        options={[{ value: null, label: 'Tous' }, ...ownerOptions]}
         isOn={(v) => f.owner === v}
         onPick={(owner) => set({ owner })}
       />

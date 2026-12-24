@@ -115,11 +115,13 @@ export type Option<V> = { value: V; label: string; icon?: IconName };
 type ChoicesProps<V> = {
   label: string; options: Option<V>[]; isOn: (v: V) => boolean; onPick: (v: V) => void;
   /** Montre l'icône et le texte. Sinon, l'icône remplace le texte. */
-  both?: boolean; on?: Tone; off?: Tone; height?: number;
+  both?: boolean;
+  /** Largeur selon le texte, avec retour à la ligne. */
+  fit?: boolean; on?: Tone; off?: Tone; height?: number;
 };
 
 /** Rangée de choix. Un texte trop long est coupé par « … ». */
-export function Choices<V>({ label, options, isOn, onPick, both, on = 'main', off = 'soft', height = 44 }: ChoicesProps<V>) {
+export function Choices<V>({ label, options, isOn, onPick, both, fit, on = 'main', off = 'soft', height = 44 }: ChoicesProps<V>) {
   return (
     <View accessibilityLabel={label} style={s.choices}>
       {options.map((o) => {
@@ -132,7 +134,7 @@ export function Choices<V>({ label, options, isOn, onPick, both, on = 'main', of
             accessibilityLabel={o.label}
             accessibilityState={{ selected }}
             onPress={() => onPick(o.value)}
-            style={({ pressed }) => [s.choice, { height, flexBasis: options.length > 6 ? '22%' : 0 }, raised(tone, pressed)]}>
+            style={({ pressed }) => [s.choice, { height }, fit ? { flexBasis: 'auto', maxWidth: 130 } : { flexBasis: options.length > 6 ? '22%' : 0 }, raised(tone, pressed)]}>
             {o.icon && <Icon name={o.icon} size={22} color={TONES[tone].icon} />}
             {(both || !o.icon) && (
               <T kind="strong" color={TONES[tone].color} numberOfLines={1} style={{ flexShrink: 1, fontSize: 15 }}>{o.label}</T>
