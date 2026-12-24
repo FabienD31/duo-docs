@@ -23,7 +23,13 @@
       "expo-image",
       "expo-font",
       "@react-native-community/datetimepicker",
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification.png",
+          "color": "#ffa3bd"
+        }
+      ],
       [
         "expo-local-authentication",
         {
@@ -39,12 +45,26 @@
     ],
     "scheme": "duodocs",
     "platforms": [
-      "ios"
+      "ios",
+      "android"
     ],
     "experiments": {
       "typedRoutes": false
     },
     "runtimeVersion": "exposdk:58.0.0",
-    "backgroundColor": "#17151f"
+    "backgroundColor": "#17151f",
+    "android": {
+      "package": "fr.fabiend31.duodocs",
+      "allowBackup": false,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon-android.png",
+        "monochromeImage": "./assets/icon-mono.png",
+        "backgroundColor": "#4a2438"
+      },
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
+      ]
+    }
   }
 }

@@ -56,6 +56,10 @@ GitHub publie aussi tout seul, à chaque envoi, si le secret `EXPO_TOKEN` existe
 
 Seuls les comptes Expo ayant accès au projet peuvent l'ouvrir dans Expo Go. À relancer après chaque modification. Les documents enregistrés avec `npm run go` ne sont pas visibles dans la version publiée : Expo Go range les deux séparément.
 
+## Installer sur Android
+
+L'action GitHub « Android » produit `DuoDocs-android`, essayé sur un téléphone virtuel. L'APK distribué est ensuite signé avec une clé privée, absente du dépôt : une mise à jour ne s'installe par-dessus l'ancienne version, sans perdre les documents, que si elle est signée avec la même clé.
+
 ## Installer sur l'iPhone, depuis Windows
 
 - **Gratuit** : l'action GitHub « iOS » produit `DuoDocs-ipa`, à installer avec Sideloadly. À refaire tous les 7 jours.

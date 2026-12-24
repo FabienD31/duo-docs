@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { authenticate } from '@/lib/auth';
+import { isAway, useBackButton } from '@/lib/device';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
@@ -12,7 +13,7 @@ import { Button, T } from './ui';
 const OpenControl = createContext<() => void>(() => {});
 export const useOpenControl = () => useContext(OpenControl);
 
-/** Verrou Touch ID ou Face ID, écran masqué dans le sélecteur d'apps et mode contrôle routier, par-dessus toute la navigation. */
+/** Verrou biométrique, écran masqué dans le sélecteur d'apps et mode contrôle routier, par-dessus toute la navigation. */
 export function Gate({ children }: { children: ReactNode }) {
   const { settings, setSetting } = useStore();
   const lockOn = settings.faceId !== '0';
@@ -30,7 +31,7 @@ export function Gate({ children }: { children: ReactNode }) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       setActive(state === 'active');
-      if (state !== 'background') return;
+      if (state !== 'background' || isAway()) return;
       asked.current = false;
       if (lockOn) setLocked(true);
     });
@@ -44,6 +45,9 @@ export function Gate({ children }: { children: ReactNode }) {
     unlock();
   }, [showLock, active, unlock]);
 
+  // Sans ceci, le bouton Retour d'Android ferait naviguer l'app sous le verrou ou le contrôle.
+  useBackButton(showLock || control ? () => {} : null);
+
   const exitControl = () => {
     setLocked(false);
     setSetting('control', '0');
@@ -51,7 +55,7 @@ export function Gate({ children }: { children: ReactNode }) {
 
   return (
     <OpenControl.Provider value={() => setSetting('control', '1')}>
-      <View style={{ flex: 1 }} accessibilityElementsHidden={control || showLock}>{children}</View>
+      <View style={{ flex: 1 }} accessibilityElementsHidden={control || showLock} importantForAccessibility={control || showLock ? 'no-hide-descendants' : 'auto'}>{children}</View>
       {control && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Control onExit={exitControl} /></View>}
       {(showLock || (!active && !control)) && (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: C.hero, alignItems: 'center', justifyContent: 'center', gap: 18 }]} accessibilityViewIsModal>

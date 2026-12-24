@@ -46,7 +46,7 @@ export default function Settings() {
         <Switch accessibilityLabel={`Déverrouiller avec ${lock}`} value={settings.faceId !== '0'} onValueChange={toggleLock} trackColor={{ true: C.edge }} />
       </View>
       <Button label="Notifications et appareil photo" icon="bell" tone="soft" onPress={() => Linking.openSettings()} style={{ marginTop: 8 }} />
-      <T kind="small" color={C.muted}>Vos documents sont enregistrés sur cet iPhone uniquement.</T>
+      <T kind="small" color={C.muted}>Vos documents sont enregistrés sur ce téléphone uniquement.</T>
     </Screen>
   );
 }

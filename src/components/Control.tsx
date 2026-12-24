@@ -23,7 +23,7 @@ function Pick<V extends string>({ icon, ...props }: { icon: IconName; label: str
   );
 }
 
-/** Recouvre toute l'app. On n'en sort qu'avec Touch ID, Face ID ou le code de l'iPhone. */
+/** Recouvre toute l'app. On n'en sort qu'avec la biométrie ou le code du téléphone. */
 export function Control({ onExit }: { onExit: () => void }) {
   const { docs, people, settings, setSetting } = useStore();
   const window = useWindowDimensions();

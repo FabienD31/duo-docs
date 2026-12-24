@@ -1,4 +1,4 @@
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useIsFocused, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
@@ -6,6 +6,7 @@ import { DocList } from '@/components/DocRow';
 import { FamilyInput } from '@/components/FamilyTree';
 import { Icon } from '@/components/Icon';
 import { Badge, Header, IconButton, raised, Screen, T } from '@/components/ui';
+import { useBackButton } from '@/lib/device';
 import { childFolders, familyKind, familyName, SEP } from '@/lib/logic';
 import { useStore } from '@/lib/store';
 import { C, F } from '@/lib/theme';
@@ -21,6 +22,7 @@ export default function Families() {
 
   const open = (p: string) => router.setParams({ path: p });
   const up = () => open(path.split(SEP).slice(0, -1).join(SEP));
+  useBackButton(useIsFocused() && path ? up : null);
   const empty = folders.length === 0 && here.length === 0;
   const remove = () =>
     Alert.alert(`Supprimer « ${familyName(path)} » ?`, 'Cette famille est vide.', [

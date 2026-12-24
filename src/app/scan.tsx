@@ -1,14 +1,15 @@
-import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Pressable, Switch, TextInput, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DateField } from '@/components/DateField';
 import { FamilyTree } from '@/components/FamilyTree';
 import { Icon } from '@/components/Icon';
 import { Pages } from '@/components/Pages';
 import { Button, Choices, GUTTER, Header, IconButton, inputStyle, raised, Screen, T, Tile } from '@/components/ui';
-import { DOC_TYPES, familyName, fromIso, SEP, SHARED, toIso, typeForFamily, type DocType, type Owner } from '@/lib/logic';
+import { DOC_TYPES, familyName, SEP, SHARED, toIso, typeForFamily, type DocType, type Owner } from '@/lib/logic';
+import { useBackButton } from '@/lib/device';
 import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C, TYPE_ICONS } from '@/lib/theme';
@@ -66,6 +67,14 @@ export default function Scan() {
   };
   const [main, other] = SOURCES;
 
+  const back = () => {
+    if (step === 'family') setStep('form');
+    else if (step === 'form') setStep('check');
+    else if (step === 'check') redo();
+    else setFront(null);
+  };
+  useBackButton(saving || step === 'family' || step === 'check' || (step === 'form' && !editing) || front ? (saving ? () => {} : back) : null);
+
   const pickType = (t: DocType) => {
     // Le nom et la famille proposés suivent le type, sauf s'ils ont été changés à la main.
     if (name === DOC_TYPES[type].label) setName(t === 'autre' ? '' : DOC_TYPES[t].label);
@@ -101,7 +110,7 @@ export default function Scan() {
     } catch (e) {
       console.warn(e);
       setSaving(false);
-      Alert.alert('Enregistrement impossible', "Le document n'a pas été enregistré. Vérifiez l'espace libre sur l'iPhone, puis réessayez.");
+      Alert.alert('Enregistrement impossible', "Le document n'a pas été enregistré. Vérifiez l'espace libre sur le téléphone, puis réessayez.");
     }
   };
 
@@ -195,9 +204,7 @@ export default function Scan() {
       <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
         <Icon name="calendar" color={C.brand} />
         <T kind="strong" style={{ flex: 1 }}>{expiresOn ? 'Expire le' : "N'expire pas"}</T>
-        {expiresOn && (
-          <DateTimePicker value={fromIso(expiresOn)} mode="date" display="compact" locale="fr-FR" themeVariant="dark" accentColor={C.brand} onValueChange={(_, d) => setExpiresOn(toIso(d))} />
-        )}
+        {expiresOn && <DateField value={expiresOn} onChange={setExpiresOn} />}
         <Switch accessibilityLabel="Ce document expire" value={!!expiresOn} onValueChange={(on) => setExpiresOn(on ? toIso(new Date()) : null)} trackColor={{ true: C.edge }} />
       </View>
       <View style={{ gap: 4 }}>

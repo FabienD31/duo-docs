@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 
+import { isAndroid } from './device';
 import type { Doc } from './logic';
 
 // Les chemins sont recalculés à chaque fois : iOS déplace le dossier de l'app à chaque mise à jour.
@@ -43,16 +44,19 @@ export function deleteScan(id: string) {
   if (dir.exists) dir.delete();
 }
 
-export const previewPdf = (id: string) => pdf(id).preview();
+export const previewPdf = (id: string) => pdf(id).preview({ mimeType: 'application/pdf' });
 
 /** Partage une copie nommée d'après le document. */
 export async function sharePdf(doc: Doc) {
-  const copy = new File(Paths.cache, `${doc.name.replace(/[/\\:*?"<>|]/g, '-')}.pdf`);
-  if (copy.exists) copy.delete();
+  const shared = new Directory(Paths.cache, 'partage');
+  if (shared.exists) shared.delete();
+  shared.create();
+  const copy = new File(shared, `${doc.name.replace(/[/\\:*?"<>|]/g, '-')}.pdf`);
   await pdf(doc.id).copy(copy);
   try {
     await Sharing.shareAsync(copy.uri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf' });
   } finally {
-    if (copy.exists) copy.delete();
+    // Sur Android, l'autre app lit encore le fichier à ce moment : il est effacé au partage suivant.
+    if (!isAndroid && shared.exists) shared.delete();
   }
 }
