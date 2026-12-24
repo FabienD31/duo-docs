@@ -23,7 +23,7 @@ function useOpenFromReminder() {
 
 function Navigation() {
   useOpenFromReminder();
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.white } }} />;
+  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />;
 }
 
 export default function Layout() {
@@ -31,7 +31,7 @@ export default function Layout() {
   if (!loaded && !error) return null;
   return (
     <StoreProvider>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <Gate>
         <Navigation />
       </Gate>

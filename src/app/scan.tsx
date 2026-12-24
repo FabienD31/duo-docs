@@ -1,15 +1,20 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Switch, TextInput, View } from 'react-native';
+import { Alert, Pressable, Switch, TextInput, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FamilyTree } from '@/components/FamilyTree';
+import { Icon } from '@/components/Icon';
 import { Pages } from '@/components/Pages';
-import { BackButton, Button, Chips, inputStyle, Screen, T } from '@/components/ui';
-import { DOC_TYPES, fromIso, REMINDER_CHOICES, toIso, type DocType, type Owner } from '@/lib/logic';
+import { Button, Choices, GUTTER, Header, IconButton, inputStyle, raised, Screen, T, Tile } from '@/components/ui';
+import { DOC_TYPES, familyName, fromIso, SEP, toIso, type DocType, type Owner } from '@/lib/logic';
 import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
-import { C } from '@/lib/theme';
+import { C, TYPE_ICONS } from '@/lib/theme';
+
+const TYPES = Object.keys(DOC_TYPES) as DocType[];
+const TYPE_ROWS = [TYPES.slice(0, 4), TYPES.slice(4)];
 
 /** Scan puis classement. `replace` : nouvelle version d'un document. `edit` : informations seules, sans scan. */
 export default function Scan() {
@@ -17,6 +22,11 @@ export default function Scan() {
   const { docs, owners, create, update } = useStore();
   const [source] = useState(() => docs.find((d) => d.id === (edit ?? replace)));
   const editing = !!edit;
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+
+  /** `family` : choix de la famille, ouvert depuis le classement. */
+  const [step, setStep] = useState<'photo' | 'check' | 'form' | 'family'>(editing ? 'form' : 'photo');
 
   const [scans, setScans] = useState<string[]>([]);
   const [twoSided, setTwoSided] = useState(source?.pages === 2);
@@ -28,16 +38,19 @@ export default function Scan() {
   const [owner, setOwner] = useState<Owner>(source?.owner ?? 'p1');
   const [expiresOn, setExpiresOn] = useState<string | null>(editing ? (source?.expiresOn ?? null) : null);
   const [keepOld, setKeepOld] = useState(false);
+  const [target, setTarget] = useState(family);
   const [saving, setSaving] = useState(false);
 
   const finish = (pages: string[]) => {
     setScans(pages);
     setFront(null);
+    setStep('check');
   };
   const take = async (from: Source) => {
     try {
       const pages = await capture(from);
       if (!pages) return;
+      if (step === 'check') return setScans([...scans, ...pages]);
       const all = [...(front ?? []), ...pages];
       if (twoSided && all.length < 2) setFront(all);
       else finish(all);
@@ -45,6 +58,12 @@ export default function Scan() {
       Alert.alert('Photo impossible', `Vérifiez que l'app a accès à l'appareil photo, dans Réglages > ${inExpoGo ? 'Expo Go' : 'Duo Docs'}.`);
     }
   };
+
+  const redo = () => {
+    setScans([]);
+    setStep('photo');
+  };
+  const [main, other] = SOURCES;
 
   const pickType = (t: DocType) => {
     // Le nom et la famille proposés suivent le type, sauf s'ils ont été changés à la main.
@@ -85,71 +104,129 @@ export default function Scan() {
     }
   };
 
-  if (!editing && scans.length === 0) {
+  if (step === 'photo') {
     return (
-      <Screen>
-        <BackButton onPress={() => (front ? setFront(null) : router.back())} />
-        <T kind="title">{front ? 'Retournez le document' : 'Nouveau document'}</T>
-        {front ? (
-          <>
-            <T>Le recto est pris. Prenez maintenant le verso : il ira dans le même PDF.</T>
-            <Pages uris={front} height={220} />
-          </>
-        ) : (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: C.field }}>
-            <View style={{ flex: 1 }}>
-              <T kind="strong">Recto verso</T>
-              <T kind="small" color={C.muted}>Deux photos, dans le même PDF</T>
-            </View>
-            <Switch accessibilityLabel="Recto verso" value={twoSided} onValueChange={setTwoSided} trackColor={{ true: C.green }} />
+      <View style={{ flex: 1, backgroundColor: C.black, paddingTop: insets.top + 8 }}>
+        <View style={{ paddingHorizontal: GUTTER, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <IconButton icon={front ? 'back' : 'close'} label={front ? 'Reprendre le recto' : 'Annuler'} tone="glass" onPress={() => (front ? setFront(null) : router.back())} />
+          <T kind="title" numberOfLines={1} style={{ flex: 1 }}>{front ? 'Retournez-le' : source ? 'Nouvelle version' : 'Scanner'}</T>
+        </View>
+        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: GUTTER }}>
+          <View style={{ width: '88%', maxWidth: 340, aspectRatio: 1.5, borderRadius: 18, borderWidth: 4, borderColor: C.accent, backgroundColor: C.glass, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Icon name={twoSided ? 'double' : 'single'} size={56} weight={1.6} color={C.accent} />
+            {twoSided && <T kind="heading" color={C.accent}>{front ? 'Verso' : 'Recto'}</T>}
           </View>
-        )}
-        {SOURCES.map((s, i) => (
-          <Button key={s.source} label={front ? `${s.label} (verso)` : twoSided ? `${s.label} (recto)` : s.label} kind={i ? 'soft' : 'main'} onPress={() => take(s.source)} />
-        ))}
-        {front && <Button label="Garder le recto seul" kind="link" onPress={() => finish(front)} />}
-        {inExpoGo && <T kind="small" color={C.muted}>Le détourage automatique n'est disponible que dans l'app installée.</T>}
+          <T style={{ textAlign: 'center' }}>
+            {front ? 'Le recto est pris. Le verso ira dans le même PDF.' : inExpoGo ? 'Cadrez au plus près : pas de détourage dans Expo Go.' : 'Le document est détouré tout seul.'}
+          </T>
+        </View>
+        <View style={{ paddingHorizontal: GUTTER, paddingTop: 12, paddingBottom: insets.bottom + 18, gap: 16 }}>
+          {!front && (
+            <Choices label="Faces à photographier" both on="accent" off="glass" options={[{ value: false, label: 'Recto', icon: 'single' }, { value: true, label: 'Recto verso', icon: 'double' }]} isOn={(v) => v === twoSided} onPick={setTwoSided} />
+          )}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <View style={{ width: 52 }}>{other && <IconButton icon="image" label={other.label} tone="glass" onPress={() => take(other.source)} />}</View>
+            <Pressable accessibilityRole="button" accessibilityLabel={main.label} onPress={() => take(main.source)} style={({ pressed }) => ({ width: 84, height: 84, borderRadius: 42, borderWidth: 4, borderColor: C.white, padding: 5, opacity: pressed ? 0.7 : 1 })}>
+              <View style={{ flex: 1, borderRadius: 40, backgroundColor: C.white, alignItems: 'center', justifyContent: 'center' }}><Icon name="scan" size={32} color={C.black} /></View>
+            </Pressable>
+            <View style={{ width: 52 }}>{front && <IconButton icon="right" label="Garder le recto seul" tone="glass" onPress={() => finish(front)} />}</View>
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (step === 'check') {
+    const free = window.height - insets.top - insets.bottom - 230;
+    return (
+      <Screen
+        background={C.black}
+        footer={
+          <View style={{ gap: 12 }}>
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button label="Refaire" icon="redo" tone="glass" onPress={redo} style={{ flex: 1 }} />
+              <Button label="Page" icon="plus" tone="glass" onPress={() => take(main.source)} style={{ flex: 1 }} />
+            </View>
+            <Button label="Continuer" icon="check" onPress={() => setStep('form')} />
+          </View>
+        }>
+        <Header
+          title="Vérifier"
+          right={
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 13, paddingVertical: 8, borderRadius: 12, backgroundColor: C.glass }}>
+              <Icon name="file" size={20} color={C.white} />
+              <T kind="strong">{scans.length} page{scans.length > 1 ? 's' : ''}</T>
+            </View>
+          }
+        />
+        <Pages uris={scans} width={window.width - GUTTER * 2} height={Math.max(220, free)} background="transparent" />
+      </Screen>
+    );
+  }
+
+  if (step === 'family') {
+    const choose = () => {
+      setFamily(target);
+      setStep('form');
+    };
+    return (
+      <Screen footer={<Button label={`Choisir ${familyName(target)}`} icon="check" onPress={choose} />}>
+        <Header title="Ranger dans" onBack={() => setStep('form')} />
+        <FamilyTree value={target} onChange={setTarget} />
       </Screen>
     );
   }
 
   return (
-    <Screen>
-      <BackButton onPress={() => router.back()} />
-      <T kind="title">{editing ? 'Modifier' : 'Classer le document'}</T>
-      {!editing && (
-        <>
-          <Pages uris={scans} height={220} />
-          <Button label={scans.length > 1 ? 'Reprendre les photos' : 'Reprendre la photo'} kind="soft" onPress={() => setScans([])} />
-        </>
-      )}
-      <Chips label="Type" options={(Object.keys(DOC_TYPES) as DocType[]).map((t) => ({ value: t, label: DOC_TYPES[t].label }))} isOn={(t) => t === type} onPick={pickType} />
-      <View style={{ gap: 8 }}>
-        <T kind="strong">Nom</T>
-        <TextInput value={name} onChangeText={setName} accessibilityLabel="Nom" style={inputStyle} />
-      </View>
-      <View style={{ gap: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <T kind="strong">Ce document expire</T>
-          <Switch accessibilityLabel="Ce document expire" value={!!expiresOn} onValueChange={(on) => setExpiresOn(on ? toIso(new Date()) : null)} trackColor={{ true: C.green }} />
+    <Screen footer={<Button label={saving ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Enregistrer en PDF'} icon="check" disabled={saving} onPress={confirmSave} />}>
+      <Header title={editing ? 'Modifier' : 'Classer'} onBack={() => (editing ? router.back() : setStep('check'))} />
+      {TYPE_ROWS.map((row, i) => (
+        <View key={i} style={{ flexDirection: 'row', gap: 9 }}>
+          {row.map((t) => (
+            <Tile key={t} icon={TYPE_ICONS[t]} label={DOC_TYPES[t].short} selected={t === type} tone={t === type ? 'main' : 'soft'} height={58} onPress={() => pickType(t)} />
+          ))}
         </View>
+      ))}
+      <View style={{ gap: 4 }}>
+        <T kind="label" color={C.muted}>Nom</T>
+        <TextInput value={name} onChangeText={setName} keyboardAppearance="dark" accessibilityLabel="Nom" style={inputStyle} />
+      </View>
+      <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+        <Icon name="calendar" color={C.brand} />
+        <T kind="strong" style={{ flex: 1 }}>{expiresOn ? 'Expire le' : "N'expire pas"}</T>
         {expiresOn && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <T>Expire le</T>
-            <DateTimePicker value={fromIso(expiresOn)} mode="date" display="compact" locale="fr-FR" onValueChange={(_, d) => setExpiresOn(toIso(d))} />
-          </View>
+          <DateTimePicker value={fromIso(expiresOn)} mode="date" display="compact" locale="fr-FR" themeVariant="dark" accentColor={C.brand} onValueChange={(_, d) => setExpiresOn(toIso(d))} />
         )}
-        {expiresOn && !source && <T kind="small" color={C.muted}>Vous serez prévenu {REMINDER_CHOICES.slice(1).join(' et ')} jours avant. Modifiable ensuite.</T>}
+        <Switch accessibilityLabel="Ce document expire" value={!!expiresOn} onValueChange={(on) => setExpiresOn(on ? toIso(new Date()) : null)} trackColor={{ true: C.edge }} />
       </View>
-      <FamilyTree value={family} onChange={setFamily} />
-      <Chips label="Appartient à" options={(['p1', 'p2', 'commun'] as Owner[]).map((o) => ({ value: o, label: owners[o] }))} isOn={(o) => o === owner} onPick={setOwner} />
+      <View style={{ gap: 4 }}>
+        <T kind="label" color={C.muted}>Rangé dans</T>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Rangé dans ${family}. Changer de famille`}
+          onPress={() => { setTarget(family); setStep('family'); }}
+          style={({ pressed }) => [{ minHeight: 46, paddingHorizontal: 12, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 10 }, raised('soft', pressed)]}>
+          <Icon name="folder" color={C.brand} />
+          <T kind="strong" numberOfLines={1} ellipsizeMode="head" style={{ flex: 1 }}>{family.replaceAll(SEP, ' › ')}</T>
+          <Icon name="right" size={20} weight={2.6} color={C.ink} />
+        </Pressable>
+      </View>
+      <View style={{ gap: 4 }}>
+        <T kind="label" color={C.muted} numberOfLines={1}>À qui : {owner === 'commun' ? 'nous deux' : owners[owner]}</T>
+        <Choices<Owner>
+          label="Appartient à"
+          options={[{ value: 'p1', label: owners.p1 }, { value: 'p2', label: owners.p2 }, { value: 'commun', label: owners.commun, icon: 'users' }]}
+          isOn={(o) => o === owner}
+          onPick={setOwner}
+        />
+      </View>
       {!editing && source && (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <T kind="strong" style={{ flex: 1 }}>Garder aussi l'ancienne version</T>
-          <Switch accessibilityLabel="Garder aussi l'ancienne version" value={keepOld} onValueChange={setKeepOld} trackColor={{ true: C.green }} />
+        <View style={{ minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Icon name="redo" color={C.brand} />
+          <T kind="strong" style={{ flex: 1 }}>Remplacer l'ancienne version</T>
+          <Switch accessibilityLabel="Remplacer l'ancienne version" value={!keepOld} onValueChange={(on) => setKeepOld(!on)} trackColor={{ true: C.edge }} />
         </View>
       )}
-      <Button label={saving ? 'Enregistrement…' : editing ? 'Enregistrer' : 'Enregistrer en PDF'} disabled={saving} onPress={confirmSave} />
     </Screen>
   );
 }

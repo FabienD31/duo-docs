@@ -1,15 +1,16 @@
 import { View } from 'react-native';
 
-import { DocRow } from '@/components/DocRow';
-import { Screen, T } from '@/components/ui';
+import { DocList } from '@/components/DocRow';
+import { Icon, type IconName } from '@/components/Icon';
+import { Header, Screen, T } from '@/components/ui';
 import { byExpiry, SOON_DAYS, validity, type Validity } from '@/lib/logic';
 import { useStore } from '@/lib/store';
-import { C, STATUS_COLOR } from '@/lib/theme';
+import { C } from '@/lib/theme';
 
-const GROUPS: { key: Validity; label: string; color: string }[] = [
-  { key: 'expired', label: 'Expirés', color: STATUS_COLOR.expired },
-  { key: 'soon', label: `Dans les ${SOON_DAYS} jours`, color: STATUS_COLOR.soon },
-  { key: 'ok', label: 'Plus tard', color: C.ink },
+const GROUPS: { key: Validity; label: string; color: string; icon: IconName }[] = [
+  { key: 'expired', label: 'Expirés', color: C.bad, icon: 'close' },
+  { key: 'soon', label: `Dans les ${SOON_DAYS} jours`, color: C.warn, icon: 'bell' },
+  { key: 'ok', label: 'Plus tard', color: C.ink, icon: 'calendar' },
 ];
 
 export default function Deadlines() {
@@ -17,14 +18,17 @@ export default function Deadlines() {
   const now = new Date();
   return (
     <Screen inTabs>
-      <T kind="title">Échéances</T>
+      <Header title="Échéances" />
       {docs.length === 0 && <T color={C.muted}>Aucun document avec une date d'expiration.</T>}
       {GROUPS.map((g) => {
         const list = docs.filter((d) => validity(d, now) === g.key);
         return list.length > 0 && (
-          <View key={g.key}>
-            <T kind="heading" color={g.color}>{g.label}</T>
-            {list.map((d) => <DocRow key={d.id} doc={d} />)}
+          <View key={g.key} style={{ gap: 8, paddingBottom: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <Icon name={g.icon} size={22} weight={2.4} color={g.color} />
+              <T kind="heading" color={g.color}>{g.label}</T>
+            </View>
+            <DocList docs={list} />
           </View>
         );
       })}

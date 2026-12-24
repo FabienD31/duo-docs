@@ -26,7 +26,7 @@ npx expo login    # le même compte que dans Expo Go
 npm run go        # puis scanner le QR code avec l'appareil photo de l'iPhone
 ```
 
-Dans Expo Go, le scanner est remplacé par une photo sans détourage et Face ID est inactif : n'y mettre que des documents de test.
+Dans Expo Go, le scanner est remplacé par une photo sans détourage. Face ID y est inactif, et Touch ID reste à confirmer sur iPhone : en attendant, n'y mettre que des documents de test.
 
 ### Sans laisser le PC allumé
 
@@ -50,6 +50,6 @@ npx eas-cli@latest build --platform ios --profile preview # donne un lien d'inst
 ## Organisation
 
 - `src/app` : écrans (Expo Router)
-- `src/components` : éléments communs, verrou Face ID (`Gate`) et contrôle routier (`Control`)
+- `src/components` : éléments communs, verrou Touch ID ou Face ID (`Gate`) et contrôle routier (`Control`)
 - `src/lib/logic.ts` : règles métier sans dépendance native, testées dans `tests/`
 - `src/lib/db.ts` et `src/lib/files.ts` : base SQLite et fichiers, sur l'iPhone uniquement

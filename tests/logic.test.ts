@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  allFamilies, ancestors, childFolders, controlDocs, daysLeft, fromIso, longStatus, matchFamily, normalizeFamily, planReminders, search,
+  allFamilies, ancestors, childFolders, controlDocs, daysLeft, familyKind, fromIso, longStatus, matchFamily, normalizeFamily, planReminders, search,
   shortStatus, toIso, treeRows, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
 } from '../src/lib/logic.ts';
 
@@ -27,7 +27,7 @@ test('validité et libellés', () => {
   assert.equal(validity({ expiresOn: '2027-02-22' }, now), 'soon');
   assert.equal(validity({ expiresOn: '2027-02-23' }, now), 'ok');
   assert.equal(validity({ expiresOn: null }, now), 'none');
-  assert.equal(shortStatus({ expiresOn: '2026-12-25' }, now), '1 jour');
+  assert.equal(shortStatus({ expiresOn: '2026-12-25' }, now), '1 j');
   assert.equal(longStatus({ expiresOn: '2026-11-01' }, now), 'Expiré depuis le 1er nov. 2026');
 });
 
@@ -53,6 +53,13 @@ test('arborescence : lignes visibles, ancêtres et orthographe existante', () =>
   assert.deepEqual(ancestors('Santé'), []);
   assert.equal(matchFamily(paths, 'voiture > TESLA > Model 3'), 'Voiture > Tesla > Model 3');
   assert.equal(matchFamily(paths, 'sante'), 'Santé');
+});
+
+test('icône des familles', () => {
+  assert.equal(familyKind('Voiture > Tesla > Model Y'), 'car');
+  assert.equal(familyKind('Maison > Garage'), 'home');
+  assert.equal(familyKind('Santé'), 'heart');
+  assert.equal(familyKind('Animaux'), 'folder');
 });
 
 test('recherche sans accents et filtres', () => {

@@ -6,12 +6,13 @@ import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
 import { Control } from './Control';
+import { Logo } from './Logo';
 import { Button, T } from './ui';
 
 const OpenControl = createContext<() => void>(() => {});
 export const useOpenControl = () => useContext(OpenControl);
 
-/** Verrou Face ID, écran masqué dans le sélecteur d'apps et mode contrôle routier, par-dessus toute la navigation. */
+/** Verrou Touch ID ou Face ID, écran masqué dans le sélecteur d'apps et mode contrôle routier, par-dessus toute la navigation. */
 export function Gate({ children }: { children: ReactNode }) {
   const { settings, setSetting } = useStore();
   const lockOn = settings.faceId !== '0';
@@ -53,9 +54,10 @@ export function Gate({ children }: { children: ReactNode }) {
       <View style={{ flex: 1 }} accessibilityElementsHidden={control || showLock}>{children}</View>
       {control && <View style={StyleSheet.absoluteFill} accessibilityViewIsModal><Control onExit={exitControl} /></View>}
       {(showLock || (!active && !control)) && (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: C.blue, alignItems: 'center', justifyContent: 'center', gap: 24 }]} accessibilityViewIsModal>
-          <T kind="title" color={C.white}>Duo Docs</T>
-          {showLock && <Button label="Déverrouiller" onPress={unlock} style={{ backgroundColor: C.deep }} />}
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: C.hero, alignItems: 'center', justifyContent: 'center', gap: 18 }]} accessibilityViewIsModal>
+          <Logo size={84} background={C.hero} />
+          <T kind="title">Duo Docs</T>
+          {showLock && <Button label="Déverrouiller" icon="lock" onPress={unlock} />}
         </View>
       )}
     </OpenControl.Provider>

@@ -7,6 +7,7 @@ export type DocType =
   | 'carte_grise'
   | 'assurance'
   | 'controle_technique'
+  | 'mutuelle'
   | 'autre';
 
 export type Owner = 'p1' | 'p2' | 'commun';
@@ -31,14 +32,15 @@ export const REMINDER_CHOICES = [60, 30, 7];
 /** iOS garde au plus 64 notifications locales programmées par app. */
 export const MAX_NOTIFICATIONS = 60;
 
-export const DOC_TYPES: Record<DocType, { label: string; family: string }> = {
-  permis: { label: 'Permis de conduire', family: 'Identité' },
-  identite: { label: "Carte d'identité", family: 'Identité' },
-  passeport: { label: 'Passeport', family: 'Identité' },
-  carte_grise: { label: 'Carte grise', family: 'Voiture' },
-  assurance: { label: 'Assurance auto', family: 'Voiture' },
-  controle_technique: { label: 'Contrôle technique', family: 'Voiture' },
-  autre: { label: 'Autre', family: 'Maison' },
+export const DOC_TYPES: Record<DocType, { label: string; short: string; family: string }> = {
+  permis: { label: 'Permis de conduire', short: 'Permis', family: 'Identité' },
+  identite: { label: "Carte d'identité", short: 'Identité', family: 'Identité' },
+  passeport: { label: 'Passeport', short: 'Passeport', family: 'Identité' },
+  carte_grise: { label: 'Carte grise', short: 'Grise', family: 'Voiture' },
+  assurance: { label: 'Assurance auto', short: 'Assurance', family: 'Voiture' },
+  controle_technique: { label: 'Contrôle technique', short: 'Contrôle', family: 'Voiture' },
+  mutuelle: { label: 'Carte de mutuelle', short: 'Mutuelle', family: 'Santé' },
+  autre: { label: 'Autre', short: 'Autre', family: 'Maison' },
 };
 
 const VEHICLE_TYPES: DocType[] = ['carte_grise', 'assurance', 'controle_technique'];
@@ -79,7 +81,7 @@ export function shortStatus(doc: Pick<Doc, 'expiresOn'>, now: Date): string {
   const n = daysLeft(doc.expiresOn, now);
   if (n < 0) return 'Expiré';
   if (n === 0) return "Aujourd'hui";
-  if (n <= 180) return n === 1 ? '1 jour' : `${n} jours`;
+  if (n <= 180) return `${n} j`;
   return doc.expiresOn.slice(0, 4);
 }
 
@@ -147,6 +149,21 @@ export function matchFamily(existing: string[], path: string): string {
     const full = parent ? parent + SEP + name : name;
     return existing.find((f) => fold(f) === fold(full)) ?? full;
   }, '');
+}
+
+export type FamilyKind = 'car' | 'idCard' | 'home' | 'heart' | 'folder';
+
+const FAMILY_WORDS: [FamilyKind, RegExp][] = [
+  ['car', /voiture|vehicule|auto|moto/], ['idCard', /identite|papiers/], ['home', /maison|logement|appartement|habitation/], ['heart', /sante|mutuelle|medical/],
+];
+
+/** Icône d'une famille d'après son nom, sinon d'après celui de sa famille principale. */
+export function familyKind(path: string): FamilyKind {
+  for (const name of [familyName(path), path.split(SEP)[0]]) {
+    const found = FAMILY_WORDS.find(([, words]) => words.test(fold(name)));
+    if (found) return found[0];
+  }
+  return 'folder';
 }
 
 export type TreeRow = { path: string; name: string; depth: number; hasChildren: boolean };

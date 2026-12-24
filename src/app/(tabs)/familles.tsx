@@ -1,73 +1,81 @@
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, TextInput, View } from 'react-native';
+import { Alert, Pressable, View } from 'react-native';
 
-import { DocRow } from '@/components/DocRow';
-import { Button, inputStyle, Screen, T } from '@/components/ui';
-import { childFolders, familyName, normalizeFamily, SEP } from '@/lib/logic';
+import { DocList } from '@/components/DocRow';
+import { FamilyInput } from '@/components/FamilyTree';
+import { Icon } from '@/components/Icon';
+import { Badge, Header, IconButton, raised, Screen, T } from '@/components/ui';
+import { childFolders, familyKind, familyName, SEP } from '@/lib/logic';
 import { useStore } from '@/lib/store';
-import { C, FOLDER_TINTS } from '@/lib/theme';
+import { C, F } from '@/lib/theme';
 
 export default function Families() {
   const { docs, families, addFamily, removeFamily } = useStore();
-  const [path, setPath] = useState('');
-  const [draft, setDraft] = useState<string | null>(null);
+  const { path = '' } = useLocalSearchParams<{ path?: string }>();
+  /** Famille où l'on crée une sous-famille, tant que l'on y reste. */
+  const [adding, setAdding] = useState<string | null>(null);
   const folders = childFolders(families, docs, path, new Date());
   const here = docs.filter((d) => d.family === path);
-  const parts = path ? path.split(SEP) : [];
+  const shownPath = path.replaceAll(SEP, ' › ');
 
-  const open = (p: string) => {
-    setPath(p);
-    setDraft(null);
-  };
-  const create = () => {
-    const name = normalizeFamily(draft ?? '');
-    if (name) addFamily(path ? path + SEP + name : name);
-    setDraft(null);
-  };
-  const removable = path !== '' && folders.length === 0 && here.length === 0;
+  const open = (p: string) => router.setParams({ path: p });
+  const up = () => open(path.split(SEP).slice(0, -1).join(SEP));
+  const empty = folders.length === 0 && here.length === 0;
   const remove = () =>
     Alert.alert(`Supprimer « ${familyName(path)} » ?`, 'Cette famille est vide.', [
       { text: 'Annuler', style: 'cancel' },
-      { text: 'Supprimer', style: 'destructive', onPress: () => { removeFamily(path); open(parts.slice(0, -1).join(SEP)); } },
+      { text: 'Supprimer', style: 'destructive', onPress: () => { removeFamily(path); up(); } },
     ]);
 
   return (
     <Screen inTabs>
-      <T kind="title">{path ? familyName(path) : 'Familles'}</T>
-      {path !== '' && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
-          {['', ...parts.slice(0, -1).map((_, i) => parts.slice(0, i + 1).join(SEP))].map((p) => (
-            <Pressable key={p} accessibilityRole="button" onPress={() => open(p)} style={{ minHeight: 44, justifyContent: 'center' }}>
-              <T kind="strong" color={C.blue}>{p ? familyName(p) : 'Familles'} ›  </T>
-            </Pressable>
-          ))}
-        </View>
+      <Header
+        title={path ? familyName(path) : 'Familles'}
+        onBack={path ? up : undefined}
+        right={
+          <>
+            {path !== '' && empty && <IconButton icon="trash" label="Supprimer cette famille" tone="danger" onPress={remove} />}
+            <IconButton icon="plus" label={path ? 'Nouvelle sous-famille' : 'Nouvelle famille'} tone="main" onPress={() => setAdding(path)} />
+          </>
+        }
+      />
+      {path.includes(SEP) && <T kind="small" color={C.muted}>{shownPath}</T>}
+      {adding === path && (
+        <FamilyInput
+          label={path ? `Dans ${shownPath}` : 'Famille principale'}
+          onCancel={() => setAdding(null)}
+          onCreate={(name) => { addFamily(path ? path + SEP + name : name); setAdding(null); }}
+        />
       )}
       {folders.length > 0 && (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          {folders.map((f, i) => (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 }}>
+          {folders.map((f) => (
             <Pressable
               key={f.path}
               accessibilityRole="button"
+              accessibilityLabel={`${f.name}, ${f.count} document${f.count > 1 ? 's' : ''}${f.alerts ? `, ${f.alerts} à renouveler` : ''}`}
               onPress={() => open(f.path)}
-              style={{ width: '48%', minHeight: 112, padding: 14, borderRadius: 16, justifyContent: 'space-between', gap: 12, backgroundColor: FOLDER_TINTS[i % FOLDER_TINTS.length] }}>
-              <T kind="heading">{f.name}</T>
-              <T kind="small">{f.count} document{f.count > 1 ? 's' : ''}{f.alerts ? `, ${f.alerts} à renouveler` : ''}</T>
+              style={({ pressed }) => [{ width: '48.3%', height: 114, padding: 13, borderRadius: 20, justifyContent: 'space-between' }, raised('soft', pressed)]}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Badge icon={familyKind(f.path)} size={50} />
+                {f.alerts > 0 && (
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, backgroundColor: C.warnBg }}>
+                    <Icon name="bell" size={16} weight={2.4} color={C.warn} />
+                    <T kind="label" color={C.warn} style={{ fontFamily: F.heavy }}>{f.alerts}</T>
+                  </View>
+                )}
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                <T kind="heading" numberOfLines={1} style={{ flex: 1 }}>{f.name}</T>
+                <T kind="strong" color={C.muted}>{f.count}</T>
+              </View>
             </Pressable>
           ))}
         </View>
       )}
-      {here.length > 0 && <View>{here.map((d) => <DocRow key={d.id} doc={d} />)}</View>}
-      {removable && <T color={C.muted}>Aucun document ici pour l'instant.</T>}
-      {draft === null ? (
-        <Button label={path ? 'Nouvelle sous-famille' : 'Nouvelle famille'} kind="soft" onPress={() => setDraft('')} />
-      ) : (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TextInput autoFocus value={draft} onChangeText={setDraft} onSubmitEditing={create} accessibilityLabel="Nom de la famille" placeholder="Nom de la famille" placeholderTextColor={C.muted} style={[inputStyle, { flex: 1 }]} />
-          <Button label="Créer" onPress={create} />
-        </View>
-      )}
-      {removable && <Button label="Supprimer cette famille" kind="danger" onPress={remove} />}
+      <DocList docs={here} />
+      {empty && <T color={C.muted}>Aucun document ici pour l'instant.</T>}
     </Screen>
   );
 }

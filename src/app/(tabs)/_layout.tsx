@@ -1,31 +1,15 @@
-import { router, Tabs } from 'expo-router';
-import { SymbolView, type SFSymbol } from 'expo-symbols';
+import { Tabs } from 'expo-router';
 
-import { C, F } from '@/lib/theme';
-
-const TABS: { name: string; title: string; icon: SFSymbol }[] = [
-  { name: 'index', title: 'Accueil', icon: 'house' },
-  { name: 'familles', title: 'Familles', icon: 'folder' },
-  { name: 'scanner', title: 'Scanner', icon: 'doc.viewfinder' },
-  { name: 'recherche', title: 'Recherche', icon: 'magnifyingglass' },
-  { name: 'echeances', title: 'Échéances', icon: 'calendar' },
-];
+import { TAB_NAMES, TabBar } from '@/components/TabBar';
+import { C } from '@/lib/theme';
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: C.blue, tabBarInactiveTintColor: C.muted, tabBarLabelStyle: { fontFamily: F.bold, fontSize: 11 } }}>
-      {TABS.map((t) => (
-        <Tabs.Screen
-          key={t.name}
-          name={t.name}
-          options={{ title: t.title, tabBarIcon: ({ color }) => <SymbolView name={t.icon} size={24} tintColor={color} /> }}
-          listeners={
-            t.name === 'scanner'
-              ? { tabPress: (e) => { e.preventDefault(); router.push('/scan'); } }
-              : undefined
-          }
-        />
-      ))}
+    <Tabs
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.bg } }}
+      tabBar={({ state }) => <TabBar current={state.routes[state.index].name} />}>
+      {/* Sans cette liste, expo-router 58 n'affiche aucun onglet. */}
+      {TAB_NAMES.map((name) => <Tabs.Screen key={name} name={name} />)}
     </Tabs>
   );
 }

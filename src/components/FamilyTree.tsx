@@ -1,12 +1,32 @@
-import { SymbolView } from 'expo-symbols';
 import { useEffect, useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
-import { allFamilies, ancestors, familyName, normalizeFamily, SEP, treeRows } from '@/lib/logic';
+import { allFamilies, ancestors, familyKind, normalizeFamily, SEP, treeRows } from '@/lib/logic';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
-import { Button, inputStyle, T } from './ui';
+import { Icon } from './Icon';
+import { Button, IconButton, inputStyle, T } from './ui';
+
+/** Champ « nom de la famille », avec valider et annuler. */
+export function FamilyInput({ label, onCreate, onCancel }: { label: string; onCreate: (path: string) => void; onCancel: () => void }) {
+  const [name, setName] = useState('');
+  const submit = () => {
+    const path = normalizeFamily(name);
+    if (path) onCreate(path);
+    else onCancel();
+  };
+  return (
+    <View style={{ gap: 5 }}>
+      <T kind="label" color={C.muted} numberOfLines={1}>{label}</T>
+      <View style={{ flexDirection: 'row', gap: 8 }}>
+        <TextInput autoFocus value={name} onChangeText={setName} onSubmitEditing={submit} keyboardAppearance="dark" accessibilityLabel="Nom de la nouvelle famille" placeholder="Nom" placeholderTextColor={C.muted} style={[inputStyle, { flex: 1, minWidth: 0 }]} />
+        <IconButton icon="check" label="Créer" tone="main" onPress={submit} />
+        <IconButton icon="close" label="Annuler" onPress={onCancel} />
+      </View>
+    </View>
+  );
+}
 
 /** Choix d'une famille dans l'arborescence. Une famille créée ici apparaît aussitôt et devient la sélection. */
 export function FamilyTree({ value, onChange }: { value: string; onChange: (path: string) => void }) {
@@ -14,7 +34,6 @@ export function FamilyTree({ value, onChange }: { value: string; onChange: (path
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   /** Famille où créer la nouvelle : '' pour la racine, null quand rien n'est en cours. */
   const [parent, setParent] = useState<string | null>(null);
-  const [name, setName] = useState('');
 
   // La sélection reste toujours visible, même quand elle change en dehors de l'arborescence.
   useEffect(() => setOpen((o) => new Set([...o, ...ancestors(value)])), [value]);
@@ -25,59 +44,52 @@ export function FamilyTree({ value, onChange }: { value: string; onChange: (path
       if (!next.delete(path)) next.add(path);
       return next;
     });
-  const start = (where: string) => {
-    setParent(where);
-    setName('');
-  };
-  const create = () => {
-    const path = normalizeFamily(name);
-    if (path) onChange(addFamily(parent ? parent + SEP + path : path));
+  const create = (path: string) => {
+    onChange(addFamily(parent ? parent + SEP + path : path));
     setParent(null);
   };
 
   return (
-    <View style={{ gap: 10 }}>
-      <T kind="strong">Famille</T>
-      <View style={{ borderRadius: 14, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
+    <View style={{ gap: 12 }}>
+      <View style={{ padding: 5, borderRadius: 18, borderWidth: 1.5, borderColor: C.line, backgroundColor: C.card }}>
         {treeRows(allFamilies(families, docs), open).map((r) => {
           const on = r.path === value;
+          const color = on ? C.onBrand : C.ink;
+          const opened = open.has(r.path);
           return (
-            <View key={r.path} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: r.depth * 22, backgroundColor: on ? C.blue : C.white }}>
+            <View key={r.path} style={{ flexDirection: 'row', alignItems: 'center', paddingLeft: r.depth * 20, borderRadius: 13, backgroundColor: on ? C.brand : 'transparent' }}>
               {r.hasChildren ? (
-                <Pressable accessibilityRole="button" accessibilityLabel={`${open.has(r.path) ? 'Replier' : 'Déplier'} ${r.name}`} onPress={() => toggle(r.path)} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}>
-                  <SymbolView name={open.has(r.path) ? 'chevron.down' : 'chevron.right'} size={14} tintColor={on ? C.white : C.muted} />
+                <Pressable accessibilityRole="button" accessibilityLabel={`${opened ? 'Replier' : 'Déplier'} ${r.name}`} onPress={() => toggle(r.path)} style={{ width: 40, height: 44, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name={opened ? 'down' : 'right'} size={18} weight={2.8} color={color} />
                 </Pressable>
               ) : (
-                <View style={{ width: 44 }} />
+                <View style={{ width: 40 }} />
               )}
               <Pressable
                 accessibilityRole="button"
+                accessibilityLabel={r.name}
                 accessibilityState={{ selected: on }}
                 onPress={() => {
                   onChange(r.path);
                   if (r.hasChildren) setOpen((o) => new Set([...o, r.path]));
                 }}
-                style={{ flex: 1, minHeight: 48, justifyContent: 'center', paddingRight: 12 }}>
-                <T kind={on ? 'strong' : 'body'} color={on ? C.white : C.ink}>{r.name}</T>
+                style={{ flex: 1, height: 44, flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Icon name={familyKind(r.path)} color={color} />
+                <T kind="strong" color={color} numberOfLines={1} style={{ flex: 1 }}>{r.name}</T>
               </Pressable>
+              {on && (
+                <Pressable accessibilityRole="button" accessibilityLabel={`Nouvelle sous-famille dans ${r.name}`} hitSlop={4} onPress={() => setParent(r.path)} style={{ width: 44, height: 36, marginRight: 4, borderRadius: 11, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="plus" size={22} weight={2.8} color={C.onAccent} />
+                </Pressable>
+              )}
             </View>
           );
         })}
       </View>
       {parent === null ? (
-        <View style={{ gap: 8 }}>
-          <Button label={`Nouvelle sous-famille dans ${familyName(value)}`} kind="soft" onPress={() => start(value)} />
-          <Button label="Nouvelle famille principale" kind="link" onPress={() => start('')} />
-        </View>
+        <Button label="Famille principale" icon="plus" tone="soft" onPress={() => setParent('')} style={{ minHeight: 46 }} />
       ) : (
-        <View style={{ gap: 8 }}>
-          <T kind="small" color={C.muted}>{parent ? `Dans ${parent.replaceAll(SEP, ' › ')}` : 'Famille principale'}</T>
-          <TextInput autoFocus value={name} onChangeText={setName} onSubmitEditing={create} accessibilityLabel="Nom de la nouvelle famille" placeholder="Nom" placeholderTextColor={C.muted} style={inputStyle} />
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            <Button label="Annuler" kind="soft" onPress={() => setParent(null)} style={{ flex: 1 }} />
-            <Button label="Créer" onPress={create} style={{ flex: 1 }} />
-          </View>
-        </View>
+        <FamilyInput key={parent} label={parent ? `Dans ${parent.replaceAll(SEP, ' › ')}` : 'Famille principale'} onCreate={create} onCancel={() => setParent(null)} />
       )}
     </View>
   );
