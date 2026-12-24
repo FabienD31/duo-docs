@@ -65,6 +65,12 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.SYSTEM_ALERT_WINDOW"
       ]
+    },
+    "owner": "fabiend31",
+    "extra": {
+      "eas": {
+        "projectId": "0734b7e2-f2ba-4807-b48d-e6070a084a7c"
+      }
     }
   }
 }

@@ -9,7 +9,8 @@ const config = () => JSON.parse(readFileSync(new URL('../app.json', import.meta.
 
 if (!config().extra?.eas?.projectId) run(`npx eas-cli@latest init${auto && ' --force' + auto}`);
 
-run(`npx eas-cli@latest update --branch preview --platform ios --environment preview --auto${auto}`);
+// `--channel` crée le canal demandé par le QR code. Avec `--branch`, il manque et Expo Go affiche une erreur 404.
+run(`npx eas-cli@latest update --channel preview --platform ios --environment preview --auto${auto}`);
 
 const { extra, runtimeVersion } = config();
 const query = new URLSearchParams({ projectId: extra.eas.projectId, runtimeVersion, channel: 'preview' });
