@@ -44,7 +44,7 @@ jobs:
           xcodebuild -workspace ios/DuoDocs.xcworkspace -scheme DuoDocs -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            > xcodebuild.log 2>&1 || { grep -E "error:|\*\* BUILD" xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
+            > xcodebuild.log 2>&1 || { grep -E "error:|\*\* BUILD" xcodebuild.log | cut -c1-400 | head -40; exit 1; }
       - name: Créer l'IPA
         run: |
           mkdir Payload
