@@ -28,6 +28,14 @@ npm run go        # puis scanner le QR code avec l'appareil photo de l'iPhone
 
 Dans Expo Go, le scanner est remplacé par une photo sans détourage et Face ID est inactif : n'y mettre que des documents de test.
 
+### Sans laisser le PC allumé
+
+```sh
+npm run publier   # publie sur les serveurs d'Expo et affiche le lien du QR code
+```
+
+Seuls les comptes Expo ayant accès au projet peuvent l'ouvrir dans Expo Go. À relancer après chaque modification. Les documents enregistrés avec `npm run go` ne sont pas visibles dans la version publiée : Expo Go range les deux séparément.
+
 ## Installer sur l'iPhone, depuis Windows
 
 - **Gratuit** : l'action GitHub « iOS » produit `DuoDocs-ipa`, à installer avec Sideloadly. À refaire tous les 7 jours.
