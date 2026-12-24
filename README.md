@@ -52,6 +52,8 @@ Dans Expo Go, le scanner est remplacé par une photo sans détourage. Face ID y 
 npm run publier   # publie sur les serveurs d'Expo et affiche le lien du QR code
 ```
 
+GitHub publie aussi tout seul, à chaque envoi, si le secret `EXPO_TOKEN` existe dans le dépôt (action « Expo »).
+
 Seuls les comptes Expo ayant accès au projet peuvent l'ouvrir dans Expo Go. À relancer après chaque modification. Les documents enregistrés avec `npm run go` ne sont pas visibles dans la version publiée : Expo Go range les deux séparément.
 
 ## Installer sur l'iPhone, depuis Windows

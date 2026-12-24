@@ -1,0 +1,38 @@
+# Publie l'app sur les serveurs d'Expo à chaque envoi, sans passer par le PC.
+name: Expo
+
+on:
+  push:
+    branches: [main, claude/premiere-version]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: expo
+  cancel-in-progress: false
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Vérifier le secret
+        id: secret
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          if [ -n "$EXPO_TOKEN" ]; then echo "ok=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Rien n'est publié : le secret EXPO_TOKEN n'existe pas."; fi
+      - uses: actions/checkout@v4
+        if: steps.secret.outputs.ok
+      - uses: actions/setup-node@v4
+        if: steps.secret.outputs.ok
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm run typecheck && npm test
+        if: steps.secret.outputs.ok
+      - run: npm run publier
+        if: steps.secret.outputs.ok
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
