@@ -1,0 +1,58 @@
+name: iOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+
+  # App non signée : l'outil d'installation la signe avec le compte Apple de l'utilisateur.
+  compiler:
+    needs: verifier
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx expo prebuild --platform ios --no-install
+      - run: pod install
+        working-directory: ios
+      - name: Compiler
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/DuoDocs.xcworkspace -scheme DuoDocs -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            > xcodebuild.log 2>&1 || { grep -E "error:|\*\* BUILD" xcodebuild.log | head -40; tail -40 xcodebuild.log; exit 1; }
+      - name: Créer l'IPA
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DuoDocs.app Payload/
+          zip -qry DuoDocs.ipa Payload
+          ls -lh DuoDocs.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DuoDocs-ipa
+          path: DuoDocs.ipa
+          retention-days: 14
