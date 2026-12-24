@@ -4,6 +4,24 @@ Application de stockage de documents par famille, pour trouver rapidement ses do
 
 App iPhone qui garde les papiers du couple sur le téléphone : scan en PDF, familles imbriquées, recherche, rappels avant expiration et mode « Contrôle routier ».
 
+## Présentation
+
+> « Où est la carte grise ? » « L'assurance, c'est jusqu'à quand ? » « Tu as vu ma carte d'identité ? »
+>
+> On a tous vécu ça. Les papiers sont dans un tiroir, une pochette, la boîte à gants, et jamais là où on les cherche.
+>
+> **Duo Docs, c'est tous les papiers du couple dans un iPhone.**
+>
+> Vous prenez le document en photo, recto ou recto verso, et il devient un PDF. Vous le rangez dans sa famille : la voiture, la maison, la santé, l'identité. Le jour où vous en avez besoin, vous le retrouvez en quelques secondes.
+>
+> Et vous n'avez plus à penser aux dates. Le contrôle technique ou la carte d'identité arrive à expiration ? Duo Docs vous prévient 30 jours avant, puis 7 jours avant.
+>
+> Ma fonction préférée, c'est le mode Contrôle routier. Un bouton, et les papiers de la voiture s'affichent en grand. Le reste de vos documents, lui, reste verrouillé.
+>
+> Et vos papiers restent chez vous : ils sont enregistrés sur votre téléphone, sans compte à créer et sans publicité.
+>
+> **Duo Docs : vos papiers à deux, toujours sous la main.**
+
 ## État
 
 Première version, entièrement locale. Pas encore faits : copie sur le serveur maison, partage entre les deux iPhone, lecture automatique de la date sur le document.
