@@ -1,12 +1,12 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Switch, TextInput, View } from 'react-native';
 
 import { Pages } from '@/components/Pages';
 import { BackButton, Button, Chips, inputStyle, Screen, T } from '@/components/ui';
 import { allFamilies, DOC_TYPES, fromIso, normalizeFamily, REMINDER_CHOICES, SEP, toIso, type DocType, type Owner } from '@/lib/logic';
-import { inExpoGo, scanPages } from '@/lib/scanner';
+import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
@@ -18,6 +18,9 @@ export default function Scan() {
   const editing = !!edit;
 
   const [scans, setScans] = useState<string[]>([]);
+  const [twoSided, setTwoSided] = useState(source?.pages === 2);
+  /** Recto déjà pris, en attente du verso. */
+  const [front, setFront] = useState<string[] | null>(null);
   const [type, setType] = useState<DocType>(source?.type ?? 'permis');
   const [name, setName] = useState(source?.name ?? DOC_TYPES.permis.label);
   const [family, setFamily] = useState(source?.family ?? DOC_TYPES.permis.family);
@@ -27,23 +30,21 @@ export default function Scan() {
   const [keepOld, setKeepOld] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const scan = useCallback(async (first: boolean) => {
+  const finish = (pages: string[]) => {
+    setScans(pages);
+    setFront(null);
+  };
+  const take = async (from: Source) => {
     try {
-      const pages = await scanPages();
-      if (pages) setScans(pages);
-      else if (first) router.back();
+      const pages = await capture(from);
+      if (!pages) return;
+      const all = [...(front ?? []), ...pages];
+      if (twoSided && all.length < 2) setFront(all);
+      else finish(all);
     } catch {
-      Alert.alert('Scan impossible', `Vérifiez que Duo Docs a accès à l'appareil photo, dans Réglages > ${inExpoGo ? 'Expo Go' : 'Duo Docs'}.`);
-      if (first) router.back();
+      Alert.alert('Photo impossible', `Vérifiez que l'app a accès à l'appareil photo, dans Réglages > ${inExpoGo ? 'Expo Go' : 'Duo Docs'}.`);
     }
-  }, []);
-
-  const started = useRef(false);
-  useEffect(() => {
-    if (editing || started.current) return;
-    started.current = true;
-    scan(true);
-  }, [editing, scan]);
+  };
 
   const pickType = (t: DocType) => {
     // Le nom et la famille proposés suivent le type, sauf s'ils ont été changés à la main.
@@ -85,7 +86,33 @@ export default function Scan() {
     }
   };
 
-  if (!editing && scans.length === 0) return <View style={{ flex: 1, backgroundColor: C.ink }} />;
+  if (!editing && scans.length === 0) {
+    return (
+      <Screen>
+        <BackButton onPress={() => (front ? setFront(null) : router.back())} />
+        <T kind="title">{front ? 'Retournez le document' : 'Nouveau document'}</T>
+        {front ? (
+          <>
+            <T>Le recto est pris. Prenez maintenant le verso : il ira dans le même PDF.</T>
+            <Pages uris={front} height={220} />
+          </>
+        ) : (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 16, backgroundColor: C.field }}>
+            <View style={{ flex: 1 }}>
+              <T kind="strong">Recto verso</T>
+              <T kind="small" color={C.muted}>Deux photos, dans le même PDF</T>
+            </View>
+            <Switch accessibilityLabel="Recto verso" value={twoSided} onValueChange={setTwoSided} trackColor={{ true: C.green }} />
+          </View>
+        )}
+        {SOURCES.map((s, i) => (
+          <Button key={s.source} label={front ? `${s.label} (verso)` : twoSided ? `${s.label} (recto)` : s.label} kind={i ? 'soft' : 'main'} onPress={() => take(s.source)} />
+        ))}
+        {front && <Button label="Garder le recto seul" kind="link" onPress={() => finish(front)} />}
+        {inExpoGo && <T kind="small" color={C.muted}>Le détourage automatique n'est disponible que dans l'app installée.</T>}
+      </Screen>
+    );
+  }
 
   return (
     <Screen>
@@ -94,7 +121,7 @@ export default function Scan() {
       {!editing && (
         <>
           <Pages uris={scans} height={220} />
-          <Button label="Reprendre le scan" kind="soft" onPress={() => scan(false)} />
+          <Button label={scans.length > 1 ? 'Reprendre les photos' : 'Reprendre la photo'} kind="soft" onPress={() => setScans([])} />
         </>
       )}
       <Chips label="Type" options={(Object.keys(DOC_TYPES) as DocType[]).map((t) => ({ value: t, label: DOC_TYPES[t].label }))} isOn={(t) => t === type} onPick={pickType} />

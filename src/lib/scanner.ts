@@ -1,12 +1,17 @@
 import { isRunningInExpoGo } from 'expo';
-import { Alert } from 'react-native';
 
 export const inExpoGo = isRunningInExpoGo();
 
+/** `scanner` : détourage automatique, app installée seulement. Les deux autres remplacent le scan dans Expo Go. */
+export type Source = 'scanner' | 'camera' | 'library';
+
+export const SOURCES: { source: Source; label: string }[] = inExpoGo
+  ? [{ source: 'camera', label: 'Prendre la photo' }, { source: 'library', label: 'Choisir dans Photos' }]
+  : [{ source: 'scanner', label: 'Scanner' }];
+
 /** Renvoie les adresses des pages, ou null si l'utilisateur annule. */
-export async function scanPages(): Promise<string[] | null> {
-  return inExpoGo ? pickPhotos() : scanDocument();
-}
+export const capture = (source: Source): Promise<string[] | null> =>
+  source === 'scanner' ? scanDocument() : takePhoto(source);
 
 // Chargé à la demande : ce module natif n'existe pas dans Expo Go et ferait échouer le démarrage.
 async function scanDocument() {
@@ -17,16 +22,7 @@ async function scanDocument() {
   return scannedImages.map((uri) => (uri.startsWith('file://') ? uri : `file://${uri}`));
 }
 
-/** Repli pour Expo Go : une photo sans détourage. */
-async function pickPhotos() {
-  const source = await new Promise<'camera' | 'library' | null>((resolve) =>
-    Alert.alert('Essai dans Expo Go', "Le détourage automatique n'est disponible que dans l'app installée.", [
-      { text: 'Prendre une photo', onPress: () => resolve('camera') },
-      { text: 'Choisir dans Photos', onPress: () => resolve('library') },
-      { text: 'Annuler', style: 'cancel', onPress: () => resolve(null) },
-    ]),
-  );
-  if (!source) return null;
+async function takePhoto(source: 'camera' | 'library') {
   const ImagePicker = require('expo-image-picker') as typeof import('expo-image-picker');
   if (source === 'camera' && !(await ImagePicker.requestCameraPermissionsAsync()).granted) {
     throw new Error("Accès à l'appareil photo refusé");
@@ -35,6 +31,6 @@ async function pickPhotos() {
   const result =
     source === 'camera'
       ? await ImagePicker.launchCameraAsync(options)
-      : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true });
+      : await ImagePicker.launchImageLibraryAsync({ ...options, allowsMultipleSelection: true, orderedSelection: true });
   return result.canceled ? null : result.assets.map((a) => a.uri);
 }
