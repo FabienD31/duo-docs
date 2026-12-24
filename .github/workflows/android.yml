@@ -85,22 +85,3 @@ jobs:
           name: ecrans-android
           path: ecrans/
           retention-days: 14
-
-  # Version en brouillon : visible seulement par les personnes qui gèrent le dépôt.
-  deposer:
-    needs: [compiler, essayer]
-    if: always() && needs.compiler.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-    steps:
-      - uses: actions/download-artifact@v4
-      - run: |
-          tar czf ecrans.tgz ecrans-android || tar czf ecrans.tgz -T /dev/null
-          gh release delete essai-android --yes || true
-          gh release create essai-android --draft --title "Essai Android" --notes "APK de test, à signer avant de le distribuer." \
-            DuoDocs-android/DuoDocs-test.apk DuoDocs-android/apksigner.jar ecrans.tgz
