@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  allFamilies, childFolders, controlDocs, daysLeft, fromIso, longStatus, normalizeFamily, planReminders, search,
-  shortStatus, toIso, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
+  allFamilies, ancestors, childFolders, controlDocs, daysLeft, fromIso, longStatus, matchFamily, normalizeFamily, planReminders, search,
+  shortStatus, toIso, treeRows, validity, vehicles, MAX_NOTIFICATIONS, type Doc,
 } from '../src/lib/logic.ts';
 
 const now = new Date(2026, 11, 24, 22, 30);
@@ -42,6 +42,17 @@ test('familles imbriquées', () => {
     [['Santé', 0, 0], ['Voiture', 2, 1], ['Voitures anciennes', 1, 0]]);
   assert.deepEqual(childFolders([], docs, 'Voiture', now).map((f) => f.path), ['Voiture > Renault', 'Voiture > Tesla']);
   assert.ok(allFamilies([], docs).includes('Voiture > Tesla'));
+});
+
+test('arborescence : lignes visibles, ancêtres et orthographe existante', () => {
+  const Y = 'Voiture > Tesla > Model Y';
+  const paths = allFamilies([Y, 'Voitures anciennes', 'Santé'], []);
+  const names = (open: string[]) => treeRows(paths, new Set(open)).map((r) => `${r.depth}${r.name}${r.hasChildren ? '+' : ''}`);
+  assert.deepEqual(names([]), ['0Santé', '0Voiture+', '0Voitures anciennes']);
+  assert.deepEqual(names(ancestors(Y)), ['0Santé', '0Voiture+', '1Tesla+', '2Model Y', '0Voitures anciennes']);
+  assert.deepEqual(ancestors('Santé'), []);
+  assert.equal(matchFamily(paths, 'voiture > TESLA > Model 3'), 'Voiture > Tesla > Model 3');
+  assert.equal(matchFamily(paths, 'sante'), 'Santé');
 });
 
 test('recherche sans accents et filtres', () => {

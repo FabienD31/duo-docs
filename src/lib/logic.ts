@@ -141,6 +141,31 @@ const fold = (s: string) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/[’']/g, ' ');
 
+/** Reprend l'orthographe des familles existantes : « voiture > TESLA » devient « Voiture > Tesla ». */
+export function matchFamily(existing: string[], path: string): string {
+  return path.split(SEP).reduce((parent, name) => {
+    const full = parent ? parent + SEP + name : name;
+    return existing.find((f) => fold(f) === fold(full)) ?? full;
+  }, '');
+}
+
+export type TreeRow = { path: string; name: string; depth: number; hasChildren: boolean };
+
+/** Lignes visibles de l'arborescence, sous-familles des familles ouvertes comprises. */
+export function treeRows(paths: string[], open: ReadonlySet<string>, parent = '', depth = 0): TreeRow[] {
+  return paths
+    .filter((p) => p.split(SEP).slice(0, -1).join(SEP) === parent)
+    .sort((a, b) => a.localeCompare(b, 'fr'))
+    .flatMap((path) => {
+      const row = { path, name: familyName(path), depth, hasChildren: paths.some((p) => p.startsWith(path + SEP)) };
+      return open.has(path) ? [row, ...treeRows(paths, open, path, depth + 1)] : [row];
+    });
+}
+
+/** Familles qui contiennent `path`, de la plus large à la plus proche. */
+export const ancestors = (path: string) =>
+  path.split(SEP).slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join(SEP));
+
 export type Filters = { text: string; owner: Owner | null; validity: 'soon' | 'expired' | null; root: string | null };
 
 export function search(docs: Doc[], filters: Filters, ownerName: (o: Owner) => string, now: Date): Doc[] {

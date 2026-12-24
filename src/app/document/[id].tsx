@@ -49,7 +49,10 @@ export default function DocumentScreen() {
         <Button label="Partager" kind="soft" onPress={() => sharePdf(doc).catch(failed)} style={{ flex: 1 }} />
       </View>
       <Button label="Scanner la nouvelle version" onPress={() => router.push({ pathname: '/scan', params: { replace: doc.id } })} />
-      <Button label="Modifier les informations" kind="link" onPress={() => router.push({ pathname: '/scan', params: { edit: doc.id } })} />
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        <Button label="Déplacer" kind="soft" onPress={() => router.push({ pathname: '/deplacer', params: { id: doc.id } })} style={{ flex: 1 }} />
+        <Button label="Modifier" kind="soft" onPress={() => router.push({ pathname: '/scan', params: { edit: doc.id } })} style={{ flex: 1 }} />
+      </View>
       <Button label="Supprimer" kind="danger" onPress={confirmRemove} />
     </Screen>
   );

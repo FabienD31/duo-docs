@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 
 import * as db from './db';
 import { deleteScan, saveScan } from './files';
-import type { Doc, Owner } from './logic';
+import { allFamilies, matchFamily, type Doc, type Owner } from './logic';
 import { askPermission, syncReminders } from './reminders';
 
 export type DocFields = Omit<Doc, 'id' | 'pages' | 'createdAt'>;
@@ -63,9 +63,12 @@ function useStoreValue() {
         refresh();
       },
       remove,
+      /** Crée la famille si elle n'existe pas déjà, et renvoie son chemin. */
       addFamily(path: string) {
-        db.addFamily(path);
+        const known = matchFamily(allFamilies(families, docs), path);
+        db.addFamily(known);
         refresh();
+        return known;
       },
       removeFamily(path: string) {
         db.removeFamily(path);

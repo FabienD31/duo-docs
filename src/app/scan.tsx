@@ -3,9 +3,10 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, Switch, TextInput, View } from 'react-native';
 
+import { FamilyTree } from '@/components/FamilyTree';
 import { Pages } from '@/components/Pages';
 import { BackButton, Button, Chips, inputStyle, Screen, T } from '@/components/ui';
-import { allFamilies, DOC_TYPES, fromIso, normalizeFamily, REMINDER_CHOICES, SEP, toIso, type DocType, type Owner } from '@/lib/logic';
+import { DOC_TYPES, fromIso, REMINDER_CHOICES, toIso, type DocType, type Owner } from '@/lib/logic';
 import { capture, inExpoGo, SOURCES, type Source } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
@@ -13,7 +14,7 @@ import { C } from '@/lib/theme';
 /** Scan puis classement. `replace` : nouvelle version d'un document. `edit` : informations seules, sans scan. */
 export default function Scan() {
   const { replace, edit } = useLocalSearchParams<{ replace?: string; edit?: string }>();
-  const { docs, families, owners, create, update } = useStore();
+  const { docs, owners, create, update } = useStore();
   const [source] = useState(() => docs.find((d) => d.id === (edit ?? replace)));
   const editing = !!edit;
 
@@ -24,7 +25,6 @@ export default function Scan() {
   const [type, setType] = useState<DocType>(source?.type ?? 'permis');
   const [name, setName] = useState(source?.name ?? DOC_TYPES.permis.label);
   const [family, setFamily] = useState(source?.family ?? DOC_TYPES.permis.family);
-  const [newFamily, setNewFamily] = useState('');
   const [owner, setOwner] = useState<Owner>(source?.owner ?? 'p1');
   const [expiresOn, setExpiresOn] = useState<string | null>(editing ? (source?.expiresOn ?? null) : null);
   const [keepOld, setKeepOld] = useState(false);
@@ -63,9 +63,8 @@ export default function Scan() {
   };
 
   const save = async () => {
-    const extra = normalizeFamily(newFamily);
     const fields = {
-      type, owner, expiresOn, name: name.trim(), family: extra ? family + SEP + extra : family,
+      type, owner, expiresOn, name: name.trim(), family,
       reminders: source?.reminders ?? [30, 7],
     };
     if (!fields.name) return Alert.alert('Nom manquant', 'Donnez un nom au document.');
@@ -142,12 +141,7 @@ export default function Scan() {
         )}
         {expiresOn && !source && <T kind="small" color={C.muted}>Vous serez prévenu {REMINDER_CHOICES.slice(1).join(' et ')} jours avant. Modifiable ensuite.</T>}
       </View>
-      <Chips label="Famille" options={allFamilies(families, docs).map((f) => ({ value: f, label: f.replaceAll(SEP, ' › ') }))} isOn={(f) => f === family} onPick={setFamily} />
-      <View style={{ gap: 8 }}>
-        <T kind="strong">Sous-famille (facultatif)</T>
-        <TextInput value={newFamily} onChangeText={setNewFamily} accessibilityLabel="Sous-famille" placeholder="Tesla > Model Y" placeholderTextColor={C.muted} style={inputStyle} />
-        {normalizeFamily(newFamily) !== '' && <T kind="small" color={C.muted}>Classé dans {family + SEP + normalizeFamily(newFamily)}</T>}
-      </View>
+      <FamilyTree value={family} onChange={setFamily} />
       <Chips label="Appartient à" options={(['p1', 'p2', 'commun'] as Owner[]).map((o) => ({ value: o, label: owners[o] }))} isOn={(o) => o === owner} onPick={setOwner} />
       {!editing && source && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
