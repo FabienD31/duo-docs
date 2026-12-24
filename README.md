@@ -16,17 +16,28 @@ npm test            # règles métier (dates, familles, recherche, rappels)
 npm run typecheck
 ```
 
+## Essayer dans Expo Go
+
+Sur le PC, avec Node.js 22 ou plus récent :
+
+```sh
+npm ci
+npx expo login    # le même compte que dans Expo Go
+npm run go        # puis scanner le QR code avec l'appareil photo de l'iPhone
+```
+
+Dans Expo Go, le scanner est remplacé par une photo sans détourage et Face ID est inactif : n'y mettre que des documents de test.
+
 ## Installer sur l'iPhone, depuis Windows
 
-Il faut un compte Apple Developer payant et un compte Expo gratuit.
+- **Gratuit** : l'action GitHub « iOS » produit `DuoDocs-ipa`, à installer avec Sideloadly. À refaire tous les 7 jours.
+- **Compte Apple Developer payant** :
 
 ```sh
 npx eas-cli@latest login
 npx eas-cli@latest device:create                          # enregistre chaque iPhone
 npx eas-cli@latest build --platform ios --profile preview # donne un lien d'installation
 ```
-
-L'app utilise le scanner d'iOS : elle ne fonctionne pas dans Expo Go.
 
 ## Organisation
 

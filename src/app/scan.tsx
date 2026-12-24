@@ -2,11 +2,11 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Switch, TextInput, View } from 'react-native';
-import DocumentScanner, { ScanDocumentResponseStatus } from 'react-native-document-scanner-plugin';
 
 import { Pages } from '@/components/Pages';
 import { BackButton, Button, Chips, inputStyle, Screen, T } from '@/components/ui';
 import { allFamilies, DOC_TYPES, fromIso, normalizeFamily, REMINDER_CHOICES, SEP, toIso, type DocType, type Owner } from '@/lib/logic';
+import { inExpoGo, scanPages } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
@@ -29,12 +29,11 @@ export default function Scan() {
 
   const scan = useCallback(async (first: boolean) => {
     try {
-      const { scannedImages, status } = await DocumentScanner.scanDocument({ croppedImageQuality: 80 });
-      if (status === ScanDocumentResponseStatus.Success && scannedImages?.length) {
-        setScans(scannedImages.map((uri) => (uri.startsWith('file://') ? uri : `file://${uri}`)));
-      } else if (first) router.back();
+      const pages = await scanPages();
+      if (pages) setScans(pages);
+      else if (first) router.back();
     } catch {
-      Alert.alert('Scan impossible', "Vérifiez que Duo Docs a accès à l'appareil photo, dans Réglages > Duo Docs.");
+      Alert.alert('Scan impossible', `Vérifiez que Duo Docs a accès à l'appareil photo, dans Réglages > ${inExpoGo ? 'Expo Go' : 'Duo Docs'}.`);
       if (first) router.back();
     }
   }, []);

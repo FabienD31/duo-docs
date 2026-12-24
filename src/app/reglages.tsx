@@ -3,6 +3,7 @@ import { Linking, Switch, TextInput, View } from 'react-native';
 
 import { BackButton, Button, inputStyle, Screen, T } from '@/components/ui';
 import { authenticate } from '@/lib/auth';
+import { inExpoGo } from '@/lib/scanner';
 import { useStore } from '@/lib/store';
 import { C } from '@/lib/theme';
 
@@ -24,7 +25,7 @@ export default function Settings() {
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <T kind="strong">Déverrouiller avec Face ID</T>
-          <T kind="small" color={C.muted}>Demandé à chaque ouverture de l'app</T>
+          <T kind="small" color={C.muted}>{inExpoGo ? "Inactif dans Expo Go : utilisez des documents de test" : "Demandé à chaque ouverture de l'app"}</T>
         </View>
         <Switch accessibilityLabel="Déverrouiller avec Face ID" value={settings.faceId !== '0'} onValueChange={toggleFaceId} trackColor={{ true: C.green }} />
       </View>
