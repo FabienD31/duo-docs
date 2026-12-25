@@ -8,6 +8,7 @@ import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { View } from 'react-native';
 
 import { Gate } from '@/components/Gate';
 import { StoreProvider } from '@/lib/store';
@@ -32,17 +33,15 @@ function Navigation() {
 
 export default function Layout() {
   const [loaded, error] = useFonts({ Overpass_400Regular, Overpass_600SemiBold, Overpass_700Bold, Overpass_800ExtraBold });
-  const ready = loaded || !!error;
-  useEffect(() => {
-    if (ready) SplashScreen.hide();
-  }, [ready]);
-  if (!ready) return null;
+  if (!loaded && !error) return null;
   return (
     <StoreProvider>
       <StatusBar style="light" />
-      <Gate>
-        <Navigation />
-      </Gate>
+      <View style={{ flex: 1 }} onLayout={() => SplashScreen.hide()}>
+        <Gate>
+          <Navigation />
+        </Gate>
+      </View>
     </StoreProvider>
   );
 }

@@ -71,6 +71,7 @@
     "runtimeVersion": "exposdk:58.0.0",
     "backgroundColor": "#17151f",
     "android": {
+      "backgroundColor": "#4a2438",
       "package": "fr.fabiend31.duodocs",
       "versionCode": 2,
       "allowBackup": false,
