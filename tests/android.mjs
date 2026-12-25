@@ -56,8 +56,11 @@ async function run() {
   adb('push', 'assets/icon.png', '/sdcard/Pictures/papier.png');
   sh('am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/papier.png');
   sh('logcat -c');
+  start();
+  await find('Réglages', 60);
   // Filmé : l'écran de démarrage passe trop vite pour une capture, et le verrou s'enregistre en noir.
-  const film = spawn('adb', ['shell', 'screenrecord --time-limit 12 /sdcard/demarrage.mp4']);
+  sh(`am force-stop ${APP}`);
+  const film = spawn('adb', ['shell', 'screenrecord --time-limit 15 /sdcard/demarrage.mp4']);
   await wait(2000);
   start();
   await new Promise((r) => film.on('close', r));
